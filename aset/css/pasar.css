@@ -1,0 +1,86 @@
+/* Pasar AdeMS: ikon daftar, kartu pilihan bergambar, peta, dan saran isian. */
+.pasar-ikon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background-color: rgba(var(--bs-link-color-rgb), .12);
+    color: var(--bs-link-color);
+    font-size: 1.15rem;
+}
+.min-w-0 {
+    min-width: 0;
+}
+
+/* Kartu pilihan (checkbox/radio .btn-check + label .pasar-pilihan): ikon besar, judul, keterangan kecil. */
+.pasar-pilihan {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .15rem;
+    height: 100%;
+    padding: .75rem .5rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .75rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s, background-color .15s;
+}
+.pasar-pilihan i {
+    font-size: 1.6rem;
+    color: var(--bs-secondary-color);
+}
+.pasar-pilihan small {
+    color: var(--bs-secondary-color);
+    line-height: 1.2;
+}
+.btn-check:checked + .pasar-pilihan {
+    border-color: var(--bs-link-color);
+    background-color: rgba(var(--bs-link-color-rgb), .1);
+    box-shadow: inset 0 0 0 1px var(--bs-link-color);
+}
+.btn-check:checked + .pasar-pilihan i {
+    color: var(--bs-link-color);
+}
+.btn-check:focus-visible + .pasar-pilihan {
+    outline: 2px solid var(--bs-link-color);
+    outline-offset: 2px;
+}
+
+/* Peta cabang dan pemilih titik. */
+.pasar-peta {
+    height: 16rem;
+    z-index: 0;
+}
+.pasar-peta-pilih {
+    height: 18rem;
+    border-radius: .5rem;
+    border: 1px solid var(--bs-border-color);
+    cursor: crosshair;
+}
+
+/* Saran isian: daftar di bawah kotak isian. */
+.pasar-saran {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    z-index: 1070;
+    max-height: 18rem;
+    overflow-y: auto;
+    margin-top: .125rem;
+}
+.pasar-saran .dropdown-item {
+    white-space: normal;
+}
+.pasar-saran .dropdown-item small {
+    display: block;
+    color: var(--bs-secondary-color);
+}
+.pasar-saran .dropdown-item.active small,
+.pasar-saran .dropdown-item:active small {
+    color: inherit;
+}
