@@ -1,0 +1,16 @@
+<?php
+/**
+ * Jendela konfirmasi bersama halaman Pasar (pengganti confirm() browser), sama dengan halaman Organisasi, Aset, dan
+ * Berkas. Tombol di dalam form dengan data-konfirmasi (pesan HTML yang sudah di-escape), data-judul, data-tombol,
+ * data-bahaya="1" ditanyakan dulu sebelum form dikirim.
+ */
+?>
+<div class="modal fade" id="dapurDialog" tabindex="-1" aria-labelledby="dapurDialogJudul" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="dapurDialogForm" autocomplete="off">
+            <div class="modal-header"><h2 class="modal-title h5" id="dapurDialogJudul"></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+            <div class="modal-body"><div id="dapurDialogPesan"></div></div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-success fw-semibold" id="dapurDialogYa"></button></div>
+        </form>
+    </div>
+</div>
