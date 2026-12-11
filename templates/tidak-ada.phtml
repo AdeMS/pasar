@@ -1,0 +1,19 @@
+<?php
+/**
+ * Merchant atau produk tidak ditemukan di website ini.
+ *
+ * @var string $apa "Merchant" atau "Produk"
+ * @var array{merchant: string, produk: string} $alamat
+ */
+$this->headTitle($this->apa . ' Tidak Ditemukan');
+$kembali = $this->apa === 'Produk' ? $this->alamat['produk'] : $this->alamat['merchant'];
+?>
+<div class="container py-4">
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <h1 class="h4"><i class="bi bi-shop me-2"></i><?= $this->escapeHtml($this->apa) ?> Tidak Ditemukan</h1>
+        <p class="text-body-secondary">Data ini tidak ada di website ini, atau sudah dihapus.</p>
+        <a class="btn btn-outline-success" href="<?= $this->escapeHtmlAttr($kembali) ?>"><i class="bi bi-arrow-left me-1"></i>Daftar <?= $this->escapeHtml(strtolower($this->apa)) ?></a>
+    </div>
+</div>
+</div>
