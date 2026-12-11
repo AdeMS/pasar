@@ -1,0 +1,48 @@
+<?php
+/**
+ * Isian produk (tambah dan ubah): nama, merek dan pembuat (saran dari server; pembuat baru dibuat otomatis), satuan,
+ * ukuran kemasan, keterangan.
+ *
+ * @var AdeMS\Pasar\Produk|null $produk
+ * @var string $saran alamat saran (JSON)
+ */
+use AdeMS\Pasar\KelolaPasar;
+use AdeMS\Pasar\Satuan;
+
+$p  = $this->produk;
+$id = $p === null ? 'baru' : 'ubah';
+$ukuran = $p?->ukuran === null ? '' : rtrim(rtrim(number_format($p->ukuran, 4, ',', ''), '0'), ',');
+?>
+                <div class="mb-3">
+                    <label class="form-label" for="pasarProdukNama-<?= $id ?>">Nama produk</label>
+                    <input class="form-control" id="pasarProdukNama-<?= $id ?>" name="nama" required maxlength="<?= KelolaPasar::PANJANG_NAMA ?>" value="<?= $this->escapeHtmlAttr($p?->nama ?? '') ?>" placeholder="mis. Minyak Goreng">
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label" for="pasarProdukMerek-<?= $id ?>">Merek</label>
+                        <input class="form-control" id="pasarProdukMerek-<?= $id ?>" name="merek" maxlength="<?= KelolaPasar::PANJANG_MEREK ?>" value="<?= $this->escapeHtmlAttr($p?->merek ?? '') ?>" placeholder="mis. Bimoli" data-pasar-saran="merek" data-saran-url="<?= $this->escapeHtmlAttr($this->saran) ?>" data-saran-pembuat="#pasarProdukPembuat-<?= $id ?>">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="pasarProdukPembuat-<?= $id ?>">Pembuat</label>
+                        <input class="form-control" id="pasarProdukPembuat-<?= $id ?>" name="pembuat" maxlength="<?= KelolaPasar::PANJANG_NAMA ?>" value="<?= $this->escapeHtmlAttr($p?->pembuat ?? '') ?>" placeholder="manufaktur" data-pasar-saran="pembuat" data-saran-url="<?= $this->escapeHtmlAttr($this->saran) ?>">
+                    </div>
+                </div>
+                <div class="row g-2 mb-1">
+                    <div class="col-6">
+                        <label class="form-label" for="pasarProdukUkuran-<?= $id ?>">Ukuran kemasan</label>
+                        <input class="form-control" id="pasarProdukUkuran-<?= $id ?>" name="ukuran" inputmode="decimal" value="<?= $this->escapeHtmlAttr($ukuran) ?>" placeholder="mis. 2 atau 0,5">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="pasarProdukSatuan-<?= $id ?>">Satuan</label>
+                        <select class="form-select" id="pasarProdukSatuan-<?= $id ?>" name="satuan">
+<?php foreach (Satuan::DAFTAR as $kode => [$label]) : ?>
+                            <option value="<?= $this->escapeHtmlAttr($kode) ?>"<?= $kode === ($p?->satuan ?? Satuan::BAWAAN) ? ' selected' : '' ?>><?= $this->escapeHtml($label) ?></option>
+<?php endforeach ?>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-text mb-3">Contoh: minyak 2 liter, beras 5 kg, sabun 1 buah (ukuran boleh kosong). Dipakai untuk membandingkan harga per liter, per kg, atau per buah.</div>
+                <div>
+                    <label class="form-label" for="pasarProdukKet-<?= $id ?>">Keterangan <span class="fw-normal text-body-secondary">(boleh kosong)</span></label>
+                    <textarea class="form-control" id="pasarProdukKet-<?= $id ?>" name="keterangan" rows="2" maxlength="<?= KelolaPasar::PANJANG_KETERANGAN ?>"><?= $this->escapeHtml($p?->keterangan ?? '') ?></textarea>
+                </div>
