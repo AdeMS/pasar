@@ -1,0 +1,21 @@
+<?php
+/**
+ * Kartu judul halaman Pasar.
+ *
+ * @var string $judul
+ * @var string $ikon
+ * @var string $keterangan
+ * @var string $kanan HTML tambahan di kanan (tombol), sudah aman
+ */
+?>
+    <div class="card mb-4">
+        <div class="card-body py-3 d-flex align-items-center gap-2 flex-wrap">
+            <div class="flex-grow-1">
+                <h1 class="h4 mb-0"><i class="bi bi-<?= $this->escapeHtmlAttr($this->ikon) ?> me-2"></i><?= $this->escapeHtml($this->judul) ?></h1>
+<?php if (($this->keterangan ?? '') !== '') : ?>
+                <div class="small text-body-secondary"><?= $this->escapeHtml($this->keterangan) ?></div>
+<?php endif ?>
+            </div>
+            <?= $this->kanan ?? '' ?>
+        </div>
+    </div>
