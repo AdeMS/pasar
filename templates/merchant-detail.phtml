@@ -1,0 +1,206 @@
+<?php
+/**
+ * Halaman satu usaha: data, cabang dengan peta, produk yang dijual, produk buatannya, dan riwayat.
+ *
+ * @var AdeMS\Pasar\Usaha $usaha
+ * @var bool $boleh boleh mengubah dan menghapus usaha ini
+ * @var bool $admin admin website (boleh melepas produk dari merchant)
+ * @var list<array{kode: string, nama: string, alamat: string, kota: string, kota_id: ?int, lintang: ?float, bujur: ?float, boleh: bool}> $lokasi
+ * @var list<array{produk: AdeMS\Pasar\Produk, merchant: int, harga: ?array<string, mixed>}> $dijual
+ * @var list<array{produk: AdeMS\Pasar\Produk, merchant: int, harga: ?array<string, mixed>}> $dibuat
+ * @var list<array<string, string>> $riwayat
+ * @var array{merchant: string, produk: string, saran: string, riwayat: string, kota: ?string} $alamat
+ * @var DateTimeZone $zona
+ * @var string|null $pesan
+ * @var string|null $galat
+ * @var string $tokenCsrf
+ * @var string $fieldCsrf
+ */
+use AdeMS\Pasar\KelolaPasar;
+use AdeMS\Pasar\Tampilan;
+
+$u      = $this->usaha;
+$this->headTitle($u->nama);
+$csrf   = '<input type="hidden" name="' . $this->escapeHtmlAttr($this->fieldCsrf) . '" value="' . $this->escapeHtmlAttr($this->tokenCsrf) . '">';
+$aksi   = $this->escapeHtmlAttr($this->alamat['merchant'] . '/' . $u->kode);
+$produk = fn (AdeMS\Pasar\Produk $p): string => $this->escapeHtmlAttr($this->alamat['produk'] . '/' . $p->kode);
+$titik  = array_values(array_filter(array_map(static fn (array $l): ?array => $l['lintang'] === null ? null : ['lat' => $l['lintang'], 'lng' => $l['bujur'], 'nama' => KelolaPasar::judulLokasi($l)], $this->lokasi)));
+$menu   = '';
+if ($this->boleh) {
+    $menu = '<div class="dropdown"><button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Pilihan"><i class="bi bi-three-dots-vertical"></i></button>'
+        . '<ul class="dropdown-menu dropdown-menu-end">'
+        . '<li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#pasarUsahaUbah"><i class="bi bi-pencil me-2"></i>Ubah</button></li>'
+        . '<li><form method="post" action="' . $aksi . '">' . $csrf . '<input type="hidden" name="aksi" value="hapus">'
+        . '<button class="dropdown-item text-danger" data-judul="Hapus Usaha" data-tombol="Hapus" data-bahaya="1" data-konfirmasi="' . $this->escapeHtmlAttr('Hapus <b>' . $this->escapeHtml($u->nama) . '</b> beserta cabangnya? Catatan harga tetap ada tanpa nama merchant.') . '"><i class="bi bi-trash me-2"></i>Hapus</button></form></li>'
+        . '</ul></div>';
+}
+?>
+<?= Tampilan::css($this, 'vendor/leaflet/leaflet.css', 'css/pasar.css') ?>
+<div class="container py-4">
+    <nav class="small mb-2"><a href="<?= $this->escapeHtmlAttr($this->alamat['merchant']) ?>" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Merchant</a></nav>
+<?= $this->partial('pasar::judul', ['judul' => $u->nama, 'ikon' => $u->merchant ? ($u->daring ? 'globe2' : 'shop') : 'buildings', 'keterangan' => $u->sifat(), 'kanan' => $menu]) ?>
+
+<?= $this->partial('pasar::pesan', ['pesan' => $this->pesan, 'galat' => $this->galat]) ?>
+
+<?php if ($u->situs !== null || $u->keterangan !== null) : ?>
+    <div class="card mb-4"><div class="card-body">
+<?php if ($u->situs !== null) : ?>
+        <div><i class="bi bi-link-45deg me-1"></i><a href="<?= $this->escapeHtmlAttr($u->situs) ?>" target="_blank" rel="noopener nofollow"><?= $this->escapeHtml($u->situs) ?></a></div>
+<?php endif ?>
+<?php if ($u->keterangan !== null) : ?>
+        <div class="mt-1" style="white-space: pre-line"><?= $this->escapeHtml($u->keterangan) ?></div>
+<?php endif ?>
+    </div></div>
+<?php endif ?>
+
+<?php if ($u->merchant) : ?>
+    <div class="card mb-4">
+        <div class="card-header d-flex align-items-center gap-2">
+            <span class="fw-semibold flex-grow-1"><i class="bi bi-geo-alt me-2"></i>Cabang dan lokasi</span>
+            <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#pasarLokasi" data-lokasi="{}"><i class="bi bi-plus-lg me-1"></i>Tambah</button>
+        </div>
+<?php if ($titik !== []) : ?>
+        <div class="pasar-peta" data-pasar-peta="<?= $this->escapeHtmlAttr((string) json_encode($titik)) ?>" role="img" aria-label="Peta cabang <?= $this->escapeHtmlAttr($u->nama) ?>"></div>
+<?php endif ?>
+<?php if ($this->lokasi === []) : ?>
+        <div class="card-body text-body-secondary small"><?= $u->daring ? 'Toko daring tidak perlu cabang, tetapi gudang atau toko fisiknya boleh dicatat.' : 'Belum ada cabang. Tambahkan alamat atau titik peta tempat Anda biasa membeli.' ?></div>
+<?php else : ?>
+        <ul class="list-group list-group-flush">
+<?php foreach ($this->lokasi as $l) : ?>
+            <li class="list-group-item d-flex align-items-center gap-2">
+                <i class="bi bi-<?= $l['lintang'] !== null ? 'geo-alt-fill text-success' : 'geo-alt text-body-secondary' ?>"></i>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="fw-semibold"><?= $this->escapeHtml(KelolaPasar::judulLokasi($l)) ?></div>
+                    <div class="small text-body-secondary"><?= $this->escapeHtml(implode(' · ', array_filter([$l['alamat'], $l['nama'] !== '' ? $l['kota'] : '']))) ?></div>
+                </div>
+<?php if ($l['lintang'] !== null) : ?>
+                <a class="btn btn-sm btn-link" href="https://www.openstreetmap.org/?mlat=<?= $l['lintang'] ?>&amp;mlon=<?= $l['bujur'] ?>#map=17/<?= $l['lintang'] ?>/<?= $l['bujur'] ?>" target="_blank" rel="noopener" title="Buka di peta"><i class="bi bi-box-arrow-up-right"></i><span class="visually-hidden">Buka di peta</span></a>
+<?php endif ?>
+<?php if ($l['boleh']) : ?>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-link text-body-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Pilihan cabang"><i class="bi bi-three-dots-vertical"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#pasarLokasi" data-lokasi="<?= $this->escapeHtmlAttr((string) json_encode($l)) ?>"><i class="bi bi-pencil me-2"></i>Ubah</button></li>
+                        <li><form method="post" action="<?= $aksi ?>"><?= $csrf ?><input type="hidden" name="aksi" value="lokasi_hapus"><input type="hidden" name="kode" value="<?= $this->escapeHtmlAttr($l['kode']) ?>">
+                            <button class="dropdown-item text-danger" data-judul="Hapus Cabang" data-tombol="Hapus" data-bahaya="1" data-konfirmasi="<?= $this->escapeHtmlAttr('Hapus cabang <b>' . $this->escapeHtml(KelolaPasar::judulLokasi($l)) . '</b>?') ?>"><i class="bi bi-trash me-2"></i>Hapus</button></form></li>
+                    </ul>
+                </div>
+<?php endif ?>
+            </li>
+<?php endforeach ?>
+        </ul>
+<?php endif ?>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header d-flex align-items-center gap-2">
+            <span class="fw-semibold flex-grow-1"><i class="bi bi-box-seam me-2"></i>Produk yang dijual</span>
+            <a class="btn btn-sm btn-outline-success" href="<?= $this->escapeHtmlAttr($this->alamat['produk'] . '?' . http_build_query(['merchant' => $u->kode, 'tambah' => 1])) ?>"><i class="bi bi-plus-lg me-1"></i>Produk baru</a>
+        </div>
+        <div class="card-body border-bottom">
+            <form method="post" action="<?= $aksi ?>" class="d-flex gap-2" autocomplete="off"><?= $csrf ?>
+                <input type="hidden" name="aksi" value="tersedia">
+                <div class="flex-grow-1 position-relative">
+                    <input class="form-control" placeholder="Catat produk yang sudah ada…" aria-label="Produk yang dijual di sini" data-pasar-saran="produk" data-saran-url="<?= $this->escapeHtmlAttr($this->alamat['saran']) ?>" data-saran-tujuan="#pasarTersediaKode" required>
+                    <input type="hidden" name="produk" id="pasarTersediaKode">
+                </div>
+                <button class="btn btn-outline-success">Catat</button>
+            </form>
+        </div>
+<?php if ($this->dijual === []) : ?>
+        <div class="card-body text-body-secondary small">Belum ada produk yang dicatat dijual di sini. Produk juga tercatat sendiri saat harganya dicatat di merchant ini.</div>
+<?php else : ?>
+        <ul class="list-group list-group-flush">
+<?php foreach ($this->dijual as $b) : $p = $b['produk']; ?>
+            <li class="list-group-item d-flex align-items-center gap-2">
+                <div class="flex-grow-1 min-w-0">
+                    <a class="fw-semibold link-body-emphasis text-decoration-none" href="<?= $produk($p) ?>"><?= $this->escapeHtml($p->namaLengkap()) ?></a>
+<?php if ($p->pembuat !== null) : ?>
+                    <div class="small text-body-secondary"><?= $this->escapeHtml($p->pembuat) ?></div>
+<?php endif ?>
+                </div>
+<?php if ($b['harga'] !== null) : ?>
+                <div class="text-end"><div class="fw-semibold uang-angka"><?= $this->escapeHtml($this->rupiah($b['harga']['harga'])) ?></div><div class="small text-body-secondary"><?= $this->escapeHtml($this->tanggal($b['harga']['tanggal'])) ?></div></div>
+<?php endif ?>
+<?php if ($this->admin) : ?>
+                <form method="post" action="<?= $aksi ?>"><?= $csrf ?><input type="hidden" name="aksi" value="tersedia_lepas"><input type="hidden" name="produk" value="<?= $this->escapeHtmlAttr($p->kode) ?>">
+                    <button class="btn btn-sm btn-link text-body-secondary" title="Tidak dijual di sini" data-judul="Lepas Produk" data-tombol="Lepas" data-konfirmasi="<?= $this->escapeHtmlAttr('<b>' . $this->escapeHtml($p->nama) . '</b> tidak lagi dicatat dijual di ' . $this->escapeHtml($u->nama) . '? Catatan harganya tetap ada.') ?>"><i class="bi bi-x-circle"></i><span class="visually-hidden">Lepas</span></button></form>
+<?php endif ?>
+            </li>
+<?php endforeach ?>
+        </ul>
+<?php endif ?>
+    </div>
+<?php endif ?>
+
+<?php if ($u->pembuat) : ?>
+    <div class="card mb-4">
+        <div class="card-header fw-semibold"><i class="bi bi-buildings me-2"></i>Produk buatan <?= $this->escapeHtml($u->nama) ?></div>
+<?php if ($this->dibuat === []) : ?>
+        <div class="card-body text-body-secondary small">Belum ada produk dengan pembuat ini.</div>
+<?php else : ?>
+        <ul class="list-group list-group-flush">
+<?php foreach ($this->dibuat as $b) : $p = $b['produk']; ?>
+            <li class="list-group-item"><a class="link-body-emphasis text-decoration-none" href="<?= $produk($p) ?>"><?= $this->escapeHtml($p->namaLengkap()) ?></a></li>
+<?php endforeach ?>
+        </ul>
+<?php endif ?>
+    </div>
+<?php endif ?>
+
+<?= $this->partial('pasar::riwayat-kecil', ['riwayat' => $this->riwayat, 'zona' => $this->zona, 'alamat' => $this->alamat]) ?>
+</div>
+
+<?php if ($this->boleh) : ?>
+<div class="modal fade" id="pasarUsahaUbah" tabindex="-1" aria-labelledby="pasarUsahaUbahJudul" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" action="<?= $aksi ?>"><?= $csrf ?>
+            <input type="hidden" name="aksi" value="ubah">
+            <div class="modal-header"><h2 class="modal-title h5" id="pasarUsahaUbahJudul">Ubah Usaha</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+            <div class="modal-body">
+<?= $this->partial('pasar::isian-usaha', ['usaha' => $u, 'bawaan' => 'merchant']) ?>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-success fw-semibold">Simpan</button></div>
+        </form>
+    </div>
+</div>
+<?php endif ?>
+
+<div class="modal fade" id="pasarLokasi" tabindex="-1" aria-labelledby="pasarLokasiJudul" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" method="post" action="<?= $aksi ?>" autocomplete="off"><?= $csrf ?>
+            <input type="hidden" name="aksi" value="lokasi">
+            <input type="hidden" name="kode" value="">
+            <div class="modal-header"><h2 class="modal-title h5" id="pasarLokasiJudul">Cabang</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label" for="pasarLokasiNama">Nama cabang <span class="fw-normal text-body-secondary">(boleh kosong)</span></label>
+                    <input class="form-control" id="pasarLokasiNama" name="nama" maxlength="<?= KelolaPasar::PANJANG_NAMA ?>" placeholder="mis. Cabang Sudirman">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="pasarLokasiAlamat">Alamat</label>
+                    <input class="form-control" id="pasarLokasiAlamat" name="alamat" maxlength="<?= KelolaPasar::PANJANG_ALAMAT ?>">
+                </div>
+                <div class="mb-3 position-relative">
+                    <label class="form-label" for="pasarLokasiKota">Kota</label>
+                    <input class="form-control" id="pasarLokasiKota" name="kota" maxlength="<?= KelolaPasar::PANJANG_NAMA ?>"<?= $this->alamat['kota'] !== null ? ' data-pasar-kota="' . $this->escapeHtmlAttr($this->alamat['kota']) . '" data-saran-tujuan="#pasarLokasiKotaId"' : '' ?>>
+                    <input type="hidden" name="kota_id" id="pasarLokasiKotaId">
+                </div>
+                <div>
+                    <span class="form-label d-block">Titik peta <span class="fw-normal text-body-secondary">(boleh kosong)</span></span>
+                    <div class="pasar-peta pasar-peta-pilih" data-pasar-pilih-titik></div>
+                    <div class="d-flex align-items-center gap-2 mt-2 flex-wrap">
+                        <span class="small text-body-secondary flex-grow-1" data-pasar-titik-teks>Ketuk peta untuk menandai lokasi.</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pasar-lokasi-saya><i class="bi bi-crosshair me-1"></i>Lokasi saya</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pasar-hapus-titik><i class="bi bi-x-lg me-1"></i>Hapus titik</button>
+                    </div>
+                    <input type="hidden" name="lintang">
+                    <input type="hidden" name="bujur">
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-success fw-semibold">Simpan</button></div>
+        </form>
+    </div>
+</div>
+<?= $this->partial('pasar::dialog') ?>
+<?= Tampilan::js($this, 'vendor/leaflet/leaflet.js', 'js/pasar.js') ?>
