@@ -1,0 +1,202 @@
+<?php
+/**
+ * Halaman satu produk: data, ringkasan harga, catat harga, catatan harga, merchant yang menjual, dan riwayat.
+ *
+ * @var AdeMS\Pasar\Produk $produk
+ * @var bool $boleh boleh mengubah dan menghapus produk ini
+ * @var bool $admin admin website (boleh melepas produk dari merchant)
+ * @var array{terakhir: ?array<string, mixed>, terendah: ?array<string, mixed>, rata: ?int, jumlah: int, dasar: ?int, labelDasar: string} $ringkasan
+ * @var list<array<string, mixed>> $harga
+ * @var list<array{usaha: AdeMS\Pasar\Usaha, harga: ?array<string, mixed>}> $merchant
+ * @var list<string> $pembuat
+ * @var string|null $pembuatKode kode usaha pembuat produk ini
+ * @var list<array<string, string>> $riwayat
+ * @var array{merchant: string, produk: string, saran: string, riwayat: string, kota: ?string} $alamat
+ * @var DateTimeZone $zona
+ * @var string|null $pesan
+ * @var string|null $galat
+ * @var string $tokenCsrf
+ * @var string $fieldCsrf
+ */
+use AdeMS\Pasar\KelolaPasar;
+use AdeMS\Pasar\Satuan;
+use AdeMS\Pasar\Tampilan;
+
+$p    = $this->produk;
+$r    = $this->ringkasan;
+$this->headTitle($p->nama);
+$csrf = '<input type="hidden" name="' . $this->escapeHtmlAttr($this->fieldCsrf) . '" value="' . $this->escapeHtmlAttr($this->tokenCsrf) . '">';
+$aksi = $this->escapeHtmlAttr($this->alamat['produk'] . '/' . $p->kode);
+$ke   = fn (string $kode): string => $this->escapeHtmlAttr($this->alamat['merchant'] . '/' . $kode);
+$hari = (new DateTimeImmutable('now', $this->zona))->format('Y-m-d');
+$menu = '';
+if ($this->boleh) {
+    $menu = '<div class="dropdown"><button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Pilihan"><i class="bi bi-three-dots-vertical"></i></button>'
+        . '<ul class="dropdown-menu dropdown-menu-end">'
+        . '<li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#pasarProdukUbah"><i class="bi bi-pencil me-2"></i>Ubah</button></li>'
+        . '<li><form method="post" action="' . $aksi . '">' . $csrf . '<input type="hidden" name="aksi" value="hapus">'
+        . '<button class="dropdown-item text-danger" data-judul="Hapus Produk" data-tombol="Hapus" data-bahaya="1" data-konfirmasi="' . $this->escapeHtmlAttr('Hapus <b>' . $this->escapeHtml($p->nama) . '</b> beserta semua catatan harganya?') . '"><i class="bi bi-trash me-2"></i>Hapus</button></form></li>'
+        . '</ul></div>';
+}
+$keterangan = implode(' · ', array_filter([$p->merek ?? '', $p->teksUkuran()]));
+?>
+<?= Tampilan::css($this, 'css/pasar.css') ?>
+<div class="container py-4">
+    <nav class="small mb-2"><a href="<?= $this->escapeHtmlAttr($this->alamat['produk']) ?>" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Produk</a></nav>
+<?= $this->partial('pasar::judul', ['judul' => $p->nama, 'ikon' => 'box-seam', 'keterangan' => $keterangan, 'kanan' => $menu]) ?>
+
+<?= $this->partial('pasar::pesan', ['pesan' => $this->pesan, 'galat' => $this->galat]) ?>
+
+<?php if ($p->pembuat !== null || $p->keterangan !== null) : ?>
+    <div class="card mb-4"><div class="card-body">
+<?php if ($p->pembuat !== null) : ?>
+        <div><i class="bi bi-buildings me-1"></i>Pembuat: <?php if ($this->pembuatKode !== null) : ?><a href="<?= $ke($this->pembuatKode) ?>"><?= $this->escapeHtml($p->pembuat) ?></a><?php else : ?><?= $this->escapeHtml($p->pembuat) ?><?php endif ?></div>
+<?php endif ?>
+<?php if ($p->keterangan !== null) : ?>
+        <div class="mt-1" style="white-space: pre-line"><?= $this->escapeHtml($p->keterangan) ?></div>
+<?php endif ?>
+    </div></div>
+<?php endif ?>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+            <div class="small text-body-secondary">Harga terakhir</div>
+            <div class="fs-5 fw-semibold uang-angka"><?= $r['terakhir'] !== null ? $this->escapeHtml($this->rupiah($r['terakhir']['harga'])) : '–' ?></div>
+            <div class="small text-body-secondary"><?= $r['terakhir'] !== null ? $this->escapeHtml($this->tanggal($r['terakhir']['tanggal']) . ($r['terakhir']['merchant'] !== '' ? ' · ' . $r['terakhir']['merchant'] : '')) : 'Belum ada catatan' ?></div>
+        </div></div></div>
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+            <div class="small text-body-secondary">Termurah <?= KelolaPasar::HARI_RINGKASAN ?> hari</div>
+            <div class="fs-5 fw-semibold uang-angka"><?= $r['terendah'] !== null ? $this->escapeHtml($this->rupiah($r['terendah']['harga'])) : '–' ?></div>
+            <div class="small text-body-secondary"><?= $r['terendah'] !== null ? $this->escapeHtml($r['terendah']['merchant'] !== '' ? $r['terendah']['merchant'] : $this->tanggal($r['terendah']['tanggal'])) : '' ?></div>
+        </div></div></div>
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+            <div class="small text-body-secondary">Rata-rata <?= KelolaPasar::HARI_RINGKASAN ?> hari</div>
+            <div class="fs-5 fw-semibold uang-angka"><?= $r['rata'] !== null ? $this->escapeHtml($this->rupiah($r['rata'])) : '–' ?></div>
+            <div class="small text-body-secondary"><?= $r['jumlah'] > 0 ? $r['jumlah'] . ' catatan' : '' ?></div>
+        </div></div></div>
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+            <div class="small text-body-secondary">Per <?= $this->escapeHtml($r['labelDasar']) ?></div>
+            <div class="fs-5 fw-semibold uang-angka"><?= $r['dasar'] !== null ? $this->escapeHtml($this->rupiah($r['dasar'])) : '–' ?></div>
+            <div class="small text-body-secondary">dari harga terakhir</div>
+        </div></div></div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header fw-semibold"><i class="bi bi-tag me-2"></i>Catat harga</div>
+        <div class="card-body">
+            <form method="post" action="<?= $aksi ?>" autocomplete="off"><?= $csrf ?>
+                <input type="hidden" name="aksi" value="harga">
+                <div class="row g-2">
+                    <div class="col-6 col-md-3">
+                        <label class="form-label" for="pasarHarga">Harga</label>
+                        <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control" id="pasarHarga" name="harga" inputmode="decimal" required placeholder="38.000"></div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label" for="pasarTanggal">Tanggal</label>
+                        <input class="form-control" type="date" id="pasarTanggal" name="tanggal" value="<?= $this->escapeHtmlAttr($hari) ?>" max="<?= $this->escapeHtmlAttr($hari) ?>">
+                    </div>
+                    <div class="col-12 col-md-6 position-relative">
+                        <label class="form-label" for="pasarHargaMerchant">Merchant <span class="fw-normal text-body-secondary">(boleh kosong)</span></label>
+                        <input class="form-control" id="pasarHargaMerchant" placeholder="Ketik nama merchant…" data-pasar-saran="merchant" data-saran-url="<?= $this->escapeHtmlAttr($this->alamat['saran']) ?>" data-saran-tujuan="#pasarHargaMerchantKode" data-saran-lokasi="#pasarHargaLokasi">
+                        <input type="hidden" name="merchant" id="pasarHargaMerchantKode">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="pasarHargaLokasi">Cabang <span class="fw-normal text-body-secondary">(boleh kosong)</span></label>
+                        <select class="form-select" id="pasarHargaLokasi" name="lokasi" disabled><option value="">–</option></select>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="pasarHargaCatatan">Catatan <span class="fw-normal text-body-secondary">(boleh kosong)</span></label>
+                        <input class="form-control" id="pasarHargaCatatan" name="catatan" maxlength="<?= KelolaPasar::PANJANG_CATATAN ?>" placeholder="mis. harga promo, dari brosur">
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-3">
+                    <span class="small text-body-secondary flex-grow-1">Untuk harga yang dilihat di toko atau iklan. Harga pembelian Anda sendiri tercatat dari Uang AdeMS dan hanya terlihat oleh Anda.</span>
+                    <button class="btn btn-success fw-semibold">Catat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header fw-semibold"><i class="bi bi-list-ul me-2"></i>Catatan harga</div>
+<?php if ($this->harga === []) : ?>
+        <div class="card-body text-body-secondary small">Belum ada catatan harga.</div>
+<?php else : ?>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th class="ps-3">Tanggal</th><th class="text-end">Harga</th><th class="d-none d-sm-table-cell text-end">Per <?= $this->escapeHtml(Satuan::labelDasar($p->satuan)) ?></th><th>Tempat</th><th class="d-none d-md-table-cell">Dicatat</th><th class="pe-3"><span class="visually-hidden">Pilihan</span></th></tr></thead>
+                <tbody>
+<?php foreach ($this->harga as $h) : ?>
+                    <tr>
+                        <td class="ps-3 text-nowrap"><?= $this->escapeHtml($this->tanggal($h['tanggal'])) ?></td>
+                        <td class="text-end text-nowrap fw-semibold uang-angka"><?= $this->escapeHtml($h['mata_uang'] === 'IDR' ? $this->rupiah($h['harga']) : $h['mata_uang'] . ' ' . Tampilan::isianHarga($h['harga'])) ?></td>
+                        <td class="d-none d-sm-table-cell text-end text-nowrap text-body-secondary uang-angka"><?= $h['mata_uang'] === 'IDR' ? $this->escapeHtml($this->rupiah(Satuan::hargaDasar($h['harga'], $p->satuan, $p->ukuran))) : '' ?></td>
+                        <td><?php if ($h['merchant'] !== '') : ?><a href="<?= $ke($h['merchant_kode']) ?>"><?= $this->escapeHtml($h['merchant']) ?></a><?php else : ?><span class="text-body-secondary">–</span><?php endif ?>
+                            <?= $h['lokasi'] !== '' ? '<div class="small text-body-secondary">' . $this->escapeHtml($h['lokasi']) . '</div>' : '' ?>
+                            <?= $h['catatan'] !== '' ? '<div class="small text-body-secondary fst-italic">' . $this->escapeHtml($h['catatan']) . '</div>' : '' ?></td>
+                        <td class="d-none d-md-table-cell small text-body-secondary"><?= $this->escapeHtml($h['pencatat'] !== '' ? $h['pencatat'] : '–') ?></td>
+                        <td class="pe-3 text-end">
+<?php if ($h['boleh']) : ?>
+                            <form method="post" action="<?= $aksi ?>"><?= $csrf ?><input type="hidden" name="aksi" value="harga_hapus"><input type="hidden" name="kode" value="<?= $this->escapeHtmlAttr($h['kode']) ?>">
+                                <button class="btn btn-sm btn-link text-body-secondary" title="Hapus" data-judul="Hapus Catatan Harga" data-tombol="Hapus" data-bahaya="1" data-konfirmasi="<?= $this->escapeHtmlAttr('Hapus catatan harga ' . $this->escapeHtml($this->rupiah($h['harga'])) . ' tanggal ' . $this->escapeHtml($this->tanggal($h['tanggal'])) . '?') ?>"><i class="bi bi-trash"></i><span class="visually-hidden">Hapus</span></button></form>
+<?php endif ?>
+                        </td>
+                    </tr>
+<?php endforeach ?>
+                </tbody>
+            </table>
+        </div>
+<?php endif ?>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header fw-semibold"><i class="bi bi-shop me-2"></i>Dijual di</div>
+        <div class="card-body border-bottom">
+            <form method="post" action="<?= $aksi ?>" class="d-flex gap-2" autocomplete="off"><?= $csrf ?>
+                <input type="hidden" name="aksi" value="tersedia">
+                <div class="flex-grow-1 position-relative">
+                    <input class="form-control" placeholder="Catat merchant yang menjual produk ini…" aria-label="Merchant yang menjual" data-pasar-saran="merchant" data-saran-url="<?= $this->escapeHtmlAttr($this->alamat['saran']) ?>" data-saran-tujuan="#pasarTersediaMerchant" required>
+                    <input type="hidden" name="merchant" id="pasarTersediaMerchant">
+                </div>
+                <button class="btn btn-outline-success">Catat</button>
+            </form>
+        </div>
+<?php if ($this->merchant === []) : ?>
+        <div class="card-body text-body-secondary small">Belum ada merchant yang dicatat menjual produk ini.</div>
+<?php else : ?>
+        <ul class="list-group list-group-flush">
+<?php foreach ($this->merchant as $b) : $u = $b['usaha']; ?>
+            <li class="list-group-item d-flex align-items-center gap-2">
+                <a class="flex-grow-1 link-body-emphasis text-decoration-none" href="<?= $ke($u->kode) ?>"><i class="bi bi-<?= $u->daring ? 'globe2' : 'shop' ?> me-2 text-body-secondary"></i><?= $this->escapeHtml($u->nama) ?></a>
+<?php if ($b['harga'] !== null) : ?>
+                <span class="text-end"><span class="fw-semibold uang-angka"><?= $this->escapeHtml($this->rupiah($b['harga']['harga'])) ?></span> <span class="small text-body-secondary"><?= $this->escapeHtml($this->tanggal($b['harga']['tanggal'])) ?></span></span>
+<?php endif ?>
+<?php if ($this->admin) : ?>
+                <form method="post" action="<?= $aksi ?>"><?= $csrf ?><input type="hidden" name="aksi" value="tersedia_lepas"><input type="hidden" name="merchant" value="<?= $this->escapeHtmlAttr($u->kode) ?>">
+                    <button class="btn btn-sm btn-link text-body-secondary" title="Tidak dijual di sini" data-judul="Lepas Merchant" data-tombol="Lepas" data-konfirmasi="<?= $this->escapeHtmlAttr('<b>' . $this->escapeHtml($u->nama) . '</b> tidak lagi dicatat menjual produk ini? Catatan harganya tetap ada.') ?>"><i class="bi bi-x-circle"></i><span class="visually-hidden">Lepas</span></button></form>
+<?php endif ?>
+            </li>
+<?php endforeach ?>
+        </ul>
+<?php endif ?>
+    </div>
+
+<?= $this->partial('pasar::riwayat-kecil', ['riwayat' => $this->riwayat, 'zona' => $this->zona, 'alamat' => $this->alamat]) ?>
+</div>
+
+<?php if ($this->boleh) : ?>
+<div class="modal fade" id="pasarProdukUbah" tabindex="-1" aria-labelledby="pasarProdukUbahJudul" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" method="post" action="<?= $aksi ?>"><?= $csrf ?>
+            <input type="hidden" name="aksi" value="ubah">
+            <div class="modal-header"><h2 class="modal-title h5" id="pasarProdukUbahJudul">Ubah Produk</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+            <div class="modal-body">
+<?= $this->partial('pasar::isian-produk', ['produk' => $p, 'saran' => $this->alamat['saran']]) ?>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-success fw-semibold">Simpan</button></div>
+        </form>
+    </div>
+</div>
+<?php endif ?>
+<?= $this->partial('pasar::dialog') ?>
+<?= Tampilan::js($this, 'js/pasar.js') ?>
