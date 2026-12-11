@@ -1,0 +1,54 @@
+<?php
+/**
+ * Halaman Riwayat Pasar: perubahan terbaru oleh semua user di website ini.
+ *
+ * @var list<array{sasaran: string, sasaran_kode: string, nama: string, peristiwa: string, keterangan: string, pelaku: string, waktu: string}> $riwayat
+ * @var bool $lagi
+ * @var int $jumlah
+ * @var DateTimeZone $zona
+ * @var array{merchant: string, produk: string, riwayat: string} $alamat
+ */
+use AdeMS\Pasar\KelolaPasar;
+use AdeMS\Pasar\Tampilan;
+
+$this->headTitle('Riwayat Pasar');
+$tautan = function (array $r): ?string {
+    if ($r['peristiwa'] === KelolaPasar::HAPUS && in_array($r['sasaran'], [KelolaPasar::USAHA, KelolaPasar::PRODUK], true)) {
+        return null;
+    }
+
+    return match ($r['sasaran']) {
+        KelolaPasar::USAHA                                            => $this->alamat['merchant'] . '/' . $r['sasaran_kode'],
+        KelolaPasar::PRODUK, KelolaPasar::HARGA, KelolaPasar::TERSEDIA => $this->alamat['produk'] . '/' . $r['sasaran_kode'],
+        default                                                       => null,
+    };
+};
+?>
+<div class="container py-4">
+<?= $this->partial('pasar::judul', ['judul' => 'Riwayat Pasar', 'ikon' => 'clock-history', 'keterangan' => 'Siapa menambah, mengubah, atau menghapus data Pasar di website ini.']) ?>
+    <div class="card">
+<?php if ($this->riwayat === []) : ?>
+        <div class="card-body text-body-secondary">Belum ada perubahan.</div>
+<?php else : ?>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th class="ps-3">Waktu</th><th>Data</th><th>Perubahan</th><th class="pe-3">Oleh</th></tr></thead>
+                <tbody>
+<?php foreach ($this->riwayat as $r) : $url = $tautan($r); ?>
+                    <tr>
+                        <td class="ps-3 text-nowrap small text-body-secondary"><?= $this->escapeHtml(Tampilan::waktu($r['waktu'], $this->zona)) ?></td>
+                        <td><?php if ($url !== null) : ?><a href="<?= $this->escapeHtmlAttr($url) ?>"><?= $this->escapeHtml($r['nama']) ?></a><?php else : ?><?= $this->escapeHtml($r['nama']) ?><?php endif ?>
+                            <div class="small text-body-secondary"><?= $this->escapeHtml(KelolaPasar::LABEL_SASARAN[$r['sasaran']] ?? $r['sasaran']) ?></div></td>
+                        <td><?= $this->escapeHtml(KelolaPasar::LABEL_PERISTIWA[$r['peristiwa']] ?? $r['peristiwa']) ?><?= $r['keterangan'] !== '' ? '<div class="small text-body-secondary">' . $this->escapeHtml($r['keterangan']) . '</div>' : '' ?></td>
+                        <td class="pe-3 small"><?= $this->escapeHtml($r['pelaku'] !== '' ? $r['pelaku'] : '–') ?></td>
+                    </tr>
+<?php endforeach ?>
+                </tbody>
+            </table>
+        </div>
+<?php endif ?>
+<?php if ($this->lagi) : ?>
+        <div class="card-body text-center"><a class="btn btn-outline-secondary btn-sm" href="<?= $this->escapeHtmlAttr($this->alamat['riwayat'] . '?jumlah=' . ($this->jumlah + 50)) ?>">Tampilkan lebih banyak</a></div>
+<?php endif ?>
+    </div>
+</div>
