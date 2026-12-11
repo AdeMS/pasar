@@ -1,0 +1,89 @@
+<?php
+/**
+ * Halaman Produk: daftar produk (bisa disaring merchant), pencarian, dan form menambah produk.
+ *
+ * @var list<array{produk: AdeMS\Pasar\Produk, merchant: int, harga: ?array<string, mixed>}> $daftar
+ * @var string $cari
+ * @var AdeMS\Pasar\Usaha|null $merchant
+ * @var list<string> $pembuat
+ * @var bool $buka buka form Tambah Produk saat halaman dimuat (?tambah=1)
+ * @var array{merchant: string, produk: string, saran: string, riwayat: string, kota: ?string} $alamat
+ * @var string|null $pesan
+ * @var string|null $galat
+ * @var string $tokenCsrf
+ * @var string $fieldCsrf
+ */
+use AdeMS\Pasar\Tampilan;
+
+$this->headTitle('Produk');
+$csrf   = '<input type="hidden" name="' . $this->escapeHtmlAttr($this->fieldCsrf) . '" value="' . $this->escapeHtmlAttr($this->tokenCsrf) . '">';
+$alamat = $this->alamat['produk'];
+$m      = $this->merchant;
+?>
+<?= Tampilan::css($this, 'css/pasar.css') ?>
+<div class="container py-4">
+<?= $this->partial('pasar::judul', [
+    'judul'      => 'Produk',
+    'ikon'       => 'box-seam',
+    'keterangan' => 'Produk beserta pembuat, ukuran, dan harganya, dipakai bersama semua user di website ini.',
+    'kanan'      => '<button type="button" class="btn btn-success fw-semibold" data-bs-toggle="modal" data-bs-target="#pasarProdukBaru"><i class="bi bi-plus-lg me-1"></i>Tambah</button>',
+]) ?>
+
+<?= $this->partial('pasar::pesan', ['pesan' => $this->pesan, 'galat' => $this->galat]) ?>
+
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form method="get" action="<?= $this->escapeHtmlAttr($alamat) ?>" class="d-flex gap-2" role="search">
+<?php if ($m !== null) : ?>
+                <input type="hidden" name="merchant" value="<?= $this->escapeHtmlAttr($m->kode) ?>">
+<?php endif ?>
+                <input type="search" class="form-control" name="cari" value="<?= $this->escapeHtmlAttr($this->cari) ?>" placeholder="Cari nama, merek, atau pembuat…" aria-label="Cari produk" maxlength="100">
+                <button class="btn btn-outline-success"><i class="bi bi-search"></i><span class="visually-hidden">Cari</span></button>
+            </form>
+<?php if ($m !== null) : ?>
+            <div class="mt-2"><span class="badge rounded-pill text-bg-light border fw-normal"><i class="bi bi-shop me-1"></i>Dijual di <?= $this->escapeHtml($m->nama) ?> <a class="ms-1 link-secondary" href="<?= $this->escapeHtmlAttr($alamat . ($this->cari !== '' ? '?' . http_build_query(['cari' => $this->cari]) : '')) ?>" aria-label="Hapus saringan merchant"><i class="bi bi-x-lg"></i></a></span></div>
+<?php endif ?>
+<?php if ($this->cari !== '') : ?>
+            <div class="small text-body-secondary mt-2"><?= count($this->daftar) ?> cocok dengan “<?= $this->escapeHtml($this->cari) ?>” · <a href="<?= $this->escapeHtmlAttr($alamat . ($m !== null ? '?merchant=' . $m->kode : '')) ?>">Hapus pencarian</a></div>
+<?php endif ?>
+        </div>
+<?php if ($this->daftar === []) : ?>
+        <div class="card-body text-body-secondary"><?= $this->cari !== '' ? 'Tidak ada yang cocok.' : 'Belum ada produk.' ?></div>
+<?php else : ?>
+        <ul class="list-group list-group-flush">
+<?php foreach ($this->daftar as $b) : $p = $b['produk']; ?>
+            <li class="list-group-item list-group-item-action position-relative d-flex align-items-center gap-3">
+                <span class="pasar-ikon"><i class="bi bi-box-seam"></i></span>
+                <div class="flex-grow-1 min-w-0">
+                    <a class="stretched-link fw-semibold link-body-emphasis text-decoration-none" href="<?= $this->escapeHtmlAttr($alamat . '/' . $p->kode) ?>"><?= $this->escapeHtml($p->namaLengkap()) ?></a>
+                    <div class="small text-body-secondary text-truncate"><?= $this->escapeHtml(implode(' · ', array_filter([$p->pembuat ?? '', $b['merchant'] > 0 ? $b['merchant'] . ' merchant' : '']))) ?></div>
+                </div>
+<?php if ($b['harga'] !== null) : ?>
+                <div class="text-end"><div class="fw-semibold uang-angka"><?= $this->escapeHtml($this->rupiah($b['harga']['harga'])) ?></div><div class="small text-body-secondary"><?= $this->escapeHtml($this->tanggal($b['harga']['tanggal'])) ?></div></div>
+<?php endif ?>
+            </li>
+<?php endforeach ?>
+        </ul>
+<?php endif ?>
+    </div>
+</div>
+
+<div class="modal fade" id="pasarProdukBaru" tabindex="-1" aria-labelledby="pasarProdukBaruJudul" aria-hidden="true"<?= $this->buka ? ' data-pasar-buka' : '' ?>>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" method="post" action="<?= $this->escapeHtmlAttr($alamat) ?>"><?= $csrf ?>
+            <input type="hidden" name="aksi" value="simpan">
+<?php if ($m !== null) : ?>
+            <input type="hidden" name="merchant" value="<?= $this->escapeHtmlAttr($m->kode) ?>">
+<?php endif ?>
+            <div class="modal-header"><h2 class="modal-title h5" id="pasarProdukBaruJudul">Tambah Produk</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+            <div class="modal-body">
+<?php if ($m !== null) : ?>
+                <p class="small text-body-secondary"><i class="bi bi-shop me-1"></i>Produk ini sekalian dicatat dijual di <?= $this->escapeHtml($m->nama) ?>.</p>
+<?php endif ?>
+<?= $this->partial('pasar::isian-produk', ['produk' => null, 'saran' => $this->alamat['saran']]) ?>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-success fw-semibold">Simpan</button></div>
+        </form>
+    </div>
+</div>
+<?= Tampilan::js($this, 'js/pasar.js') ?>
