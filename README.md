@@ -14,7 +14,7 @@ Pasar, dan kelak Kedai, Barbershop, dan Saham AdeMS memakai data usaha yang sama
 - **Cabang** setiap merchant: nama cabang, alamat, kota (dengan saran kota bila
   [adems/dapur-user](https://github.com/AdeMS/dapur-user) mengatur sumber kota), dan **titik peta** yang boleh kosong.
   Titik dipilih dengan mengetuk peta atau tombol **Lokasi saya**, dan semua cabang tampil di peta halaman merchant.
-- **Produk** dengan pembuat, merek, **satuan** (buah, pak, lusin, kg, gram, liter, ml, meter, cm), dan **ukuran
+- **Produk** dengan pembuat, merek, **satuan** (buah, pak, lusin, kg, gram, liter, ml, meter, cm, kWh), dan **ukuran
   kemasan**. Harga juga dihitung per satuan dasar, sehingga "minyak 2 liter Rp38.000" bisa dibandingkan dengan
   "minyak 1 liter Rp20.000" (Rp19.000 dan Rp20.000 per liter). Pembuat yang belum ada dibuat sendiri saat produk
   disimpan.
