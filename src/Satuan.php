@@ -6,7 +6,8 @@ namespace AdeMS\Pasar;
 
 /**
  * Satuan produk dan cara membandingkan harganya. Setiap satuan punya satuan dasar dan faktornya, sehingga harga
- * "minyak 2 liter" dan "minyak 1.000 ml" bisa dihitung per liter, dan "beras 5 kg" dengan "beras 500 g" per kg.
+ * "minyak 2 liter" dan "minyak 1.000 ml" bisa dihitung per liter, "beras 5 kg" dengan "beras 500 g" per kg, dan
+ * "token listrik 129,4 kWh" per kWh.
  */
 final class Satuan
 {
@@ -23,6 +24,7 @@ final class Satuan
         'ml'    => ['ml', 'l', 0.001],
         'm'     => ['meter', 'm', 1.0],
         'cm'    => ['cm', 'm', 0.01],
+        'kwh'   => ['kWh', 'kwh', 1.0],
     ];
 
     public static function sah(string $kode): bool
