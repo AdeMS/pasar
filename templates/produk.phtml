@@ -4,6 +4,7 @@
  *
  * @var list<array{produk: AdeMS\Pasar\Produk, merchant: int, harga: ?array<string, mixed>}> $daftar
  * @var string $cari
+ * @var string $urut ProdukHandler::URUT
  * @var AdeMS\Pasar\Usaha|null $merchant
  * @var list<string> $pembuat
  * @var bool $buka buka form Tambah Produk saat halaman dimuat (?tambah=1)
@@ -13,6 +14,7 @@
  * @var string $tokenCsrf
  * @var string $fieldCsrf
  */
+use AdeMS\Pasar\Handler\ProdukHandler;
 use AdeMS\Pasar\Tampilan;
 
 $this->headTitle('Produk');
@@ -39,6 +41,12 @@ $m      = $this->merchant;
 <?php endif ?>
                 <input type="search" class="form-control" name="cari" value="<?= $this->escapeHtmlAttr($this->cari) ?>" placeholder="Cari nama, merek, atau pembuat…" aria-label="Cari produk" maxlength="100">
                 <button class="btn btn-outline-success"><i class="bi bi-search"></i><span class="visually-hidden">Cari</span></button>
+                <label class="visually-hidden" for="pasarUrut">Urutkan</label>
+                <select class="form-select w-auto" id="pasarUrut" name="urut" title="Urutkan" onchange="this.form.submit()">
+<?php foreach (ProdukHandler::URUT as $kunci => $teks) : ?>
+                    <option value="<?= $kunci ?>"<?= $kunci === $this->urut ? ' selected' : '' ?>><?= $this->escapeHtml($teks) ?></option>
+<?php endforeach ?>
+                </select>
             </form>
 <?php if ($m !== null) : ?>
             <div class="mt-2"><span class="badge rounded-pill text-bg-light border fw-normal"><i class="bi bi-shop me-1"></i>Dijual di <?= $this->escapeHtml($m->nama) ?> <a class="ms-1 link-secondary" href="<?= $this->escapeHtmlAttr($alamat . ($this->cari !== '' ? '?' . http_build_query(['cari' => $this->cari]) : '')) ?>" aria-label="Hapus saringan merchant"><i class="bi bi-x-lg"></i></a></span></div>
@@ -53,13 +61,13 @@ $m      = $this->merchant;
         <ul class="list-group list-group-flush">
 <?php foreach ($this->daftar as $b) : $p = $b['produk']; ?>
             <li class="list-group-item list-group-item-action position-relative d-flex align-items-center gap-3">
-                <span class="pasar-ikon"><i class="bi bi-box-seam"></i></span>
+                <?= $this->partial('pasar::gambar', ['url' => $p->gambar === null ? null : $this->alamat['gambar'] . '/' . $p->gambar, 'ikon' => 'box-seam']) ?>
                 <div class="flex-grow-1 min-w-0">
                     <a class="stretched-link fw-semibold link-body-emphasis text-decoration-none" href="<?= $this->escapeHtmlAttr($alamat . '/' . $p->kode) ?>"><?= $this->escapeHtml($p->namaLengkap()) ?></a>
                     <div class="small text-body-secondary text-truncate"><?= $this->escapeHtml(implode(' · ', array_filter([$p->pembuat ?? '', $b['merchant'] > 0 ? $b['merchant'] . ' merchant' : '']))) ?></div>
                 </div>
 <?php if ($b['harga'] !== null) : ?>
-                <div class="text-end"><div class="fw-semibold uang-angka"><?= $this->escapeHtml($this->rupiah($b['harga']['harga'])) ?></div><div class="small text-body-secondary"><?= $this->escapeHtml($this->tanggal($b['harga']['tanggal'])) ?></div></div>
+                <div class="text-end"><div class="fw-semibold uang-angka"><?= $this->escapeHtml($this->rupiah($b['harga']['harga'])) ?></div><div class="small text-body-secondary"><?php if (($b['harga']['sumber'] ?? '') === 'pembelian') : ?><i class="bi bi-bag-check me-1" title="Pembelian Anda"></i><span class="visually-hidden">Pembelian Anda, </span><?php endif ?><?= $this->escapeHtml($this->tanggal($b['harga']['tanggal'])) ?></div></div>
 <?php endif ?>
             </li>
 <?php endforeach ?>
