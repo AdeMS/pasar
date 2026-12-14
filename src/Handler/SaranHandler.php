@@ -42,6 +42,9 @@ final class SaranHandler extends HandlerPasar
         if ($hasil === null) {
             return new EmptyResponse(400);
         }
+        // Kode gambar menjadi alamat gambar (merchant dan produk).
+        $hasil = array_map(fn (array $s): array => array_key_exists('gambar', $s)
+            ? ['gambar' => $s['gambar'] === null ? null : $this->alamat['gambar'] . '/' . $s['gambar']] + $s : $s, $hasil);
 
         return new JsonResponse(['hasil' => $hasil], 200, ['Cache-Control' => 'no-store']);
     }
