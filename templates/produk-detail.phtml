@@ -232,7 +232,7 @@ $keterangan = implode(' · ', array_filter([$p->merek ?? '', $p->teksUkuran()]))
             <input type="hidden" name="aksi" value="ubah">
             <div class="modal-header"><h2 class="modal-title h5" id="pasarProdukUbahJudul">Ubah Produk</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
             <div class="modal-body">
-<?= $this->partial('pasar::isian-produk', ['produk' => $p, 'saran' => $this->alamat['saran']]) ?>
+<?= $this->partial('pasar::isian-produk', ['produk' => $p, 'saran' => $this->alamat['saran'], 'gambarSiap' => $this->boleh && $this->gambarSiap, 'urlGambar' => $p->gambar === null ? null : $this->alamat['gambar'] . '/' . $p->gambar]) ?>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-success fw-semibold">Simpan</button></div>
         </form>
