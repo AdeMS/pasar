@@ -108,6 +108,30 @@
                 const b = el('button', 'dropdown-item');
                 b.type = 'button';
                 b.setAttribute('role', 'option');
+                if ('gambar' in s) {
+                    // Gambar merchant/produk (atau ikon bila belum ada) di kiri nama.
+                    b.classList.add('d-flex', 'align-items-center', 'gap-2');
+                    if (s.gambar) {
+                        const g = el('img', 'pasar-gambar');
+                        g.src = s.gambar;
+                        g.alt = '';
+                        g.loading = 'lazy';
+                        b.append(g);
+                    } else {
+                        const k = el('span', 'pasar-ikon');
+                        k.append(el('i', 'bi bi-' + (s.satuan ? 'box-seam' : 'shop')));
+                        b.append(k);
+                    }
+                    const t = el('span', 'flex-grow-1');
+                    t.style.minWidth = '0';
+                    t.append(document.createTextNode(s.nama));
+                    if (s.teks) { t.append(el('small', '', s.teks)); }
+                    b.append(t);
+                    b.addEventListener('mousedown', (e) => { e.preventDefault(); pilih(s); });
+                    b.addEventListener('mouseenter', () => { pilihan = i; tandai(); });
+                    daftar.append(b);
+                    return;
+                }
                 b.append(document.createTextNode(s.nama));
                 if (s.teks) { b.append(el('small', '', s.teks)); }
                 b.addEventListener('mousedown', (e) => { e.preventDefault(); pilih(s); });
@@ -318,3 +342,47 @@
         }, { enableHighAccuracy: true, timeout: 15000 });
     });
 })();
+
+// ---------------------------------------------------------------------- gambar merchant/produk
+// File yang dipilih diperkecil dulu di browser (sisi terpanjang 1024 px) agar foto HP yang besar tetap muat di batas
+// unggah server, lalu form dikirim. Server mengolahnya lagi menjadi WebP 512 px.
+(() => {
+    const form = document.querySelector('[data-pasar-gambar-form]');
+    const input = form?.querySelector('input[type=file]');
+    if (!input) {
+        return;
+    }
+    const SISI = 1024;
+    const blob = (kanvas, jenis, mutu) => new Promise((ok) => kanvas.toBlob(ok, jenis, mutu));
+    input.addEventListener('change', async () => {
+        const file = input.files?.[0];
+        if (!file) {
+            return;
+        }
+        try {
+            const gambar = await createImageBitmap(file, { imageOrientation: 'from-image' });
+            const skala = Math.min(1, SISI / Math.max(gambar.width, gambar.height));
+            const kanvas = document.createElement('canvas');
+            kanvas.width = Math.max(1, Math.round(gambar.width * skala));
+            kanvas.height = Math.max(1, Math.round(gambar.height * skala));
+            kanvas.getContext('2d').drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
+            let hasil = await blob(kanvas, 'image/webp', 0.9);
+            if (!hasil || hasil.type !== 'image/webp') {
+                hasil = await blob(kanvas, 'image/png');
+            }
+            if (hasil && hasil.size > 1900000) {
+                hasil = await blob(kanvas, 'image/jpeg', 0.88);
+            }
+            if (hasil) {
+                const akhiran = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' }[hasil.type] || 'img';
+                const dt = new DataTransfer();
+                dt.items.add(new File([hasil], 'gambar.' + akhiran, { type: hasil.type }));
+                input.files = dt.files;
+            }
+        } catch {
+            // Browser tidak bisa membaca gambar ini: kirim apa adanya, server yang memeriksa.
+        }
+        form.submit();
+    });
+})();
+
