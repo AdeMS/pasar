@@ -1,0 +1,32 @@
+<?php
+/**
+ * Isian Gambar di form Tambah/Ubah merchant dan produk: lingkaran gambar (atau ikon) yang bisa diketuk, dengan menu Ambil
+ * foto (layar sentuh), Pilih/Ganti gambar, Hapus gambar, sama seperti di halaman detail. File diperkecil di browser
+ * (pasar.js) sebelum form dikirim; 'hapus_gambar' = 1 menghapus gambar yang ada. Form dikirim sebagai multipart.
+ *
+ * @var string|null $url gambar sekarang, null = belum ada
+ * @var string $ikon ikon pengganti
+ * @var string $id akhiran id unik (mis. 'baru', 'ubah')
+ */
+$url = $this->url ?? null;
+$id  = $this->escapeHtmlAttr($this->id);
+$ada = $url !== null;
+?>
+                <div class="mb-3" data-pasar-isian-gambar<?= $ada ? ' data-ada-awal' : '' ?>>
+                    <span class="form-label d-block">Gambar <span class="small text-body-secondary fw-normal">(logo atau foto, boleh kosong)</span></span>
+                    <div class="dropdown pasar-gambar-pilih">
+                        <button class="btn p-0 border-0 position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Gambar">
+                            <span data-pratinjau data-ikon="<?= $this->escapeHtmlAttr($this->ikon) ?>"><?= $this->partial('pasar::gambar', ['url' => $url, 'ikon' => $this->ikon, 'ukuran' => '3.5rem']) ?></span>
+                            <span class="pasar-gambar-kamera"><i class="bi bi-camera"></i></span>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li class="pasar-hanya-sentuh"><label class="dropdown-item mb-0" role="button" for="pasarIsianKamera-<?= $id ?>"><i class="bi bi-camera me-2"></i>Ambil foto</label></li>
+                            <li><label class="dropdown-item mb-0" role="button" for="pasarIsianGambar-<?= $id ?>"><i class="bi bi-upload me-2"></i><span data-teks-pilih><?= $ada ? 'Ganti gambar' : 'Pilih gambar' ?></span></label></li>
+                            <li data-ada<?= $ada ? '' : ' hidden' ?>><hr class="dropdown-divider"></li>
+                            <li data-ada<?= $ada ? '' : ' hidden' ?>><button type="button" class="dropdown-item text-danger" data-hapus><i class="bi bi-trash me-2"></i>Hapus gambar</button></li>
+                        </ul>
+                    </div>
+                    <input type="file" id="pasarIsianGambar-<?= $id ?>" name="gambar" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+                    <input type="file" id="pasarIsianKamera-<?= $id ?>" accept="image/*" capture="environment" hidden data-kamera>
+                    <input type="hidden" name="hapus_gambar" value="">
+                </div>
