@@ -20,6 +20,8 @@ final class Usaha
         public readonly ?int $organisasiId,
         public readonly ?int $dibuatOleh,
         public readonly string $dibuatPada,
+        /** Kode gambar (GambarPasar), atau null. */
+        public readonly ?string $gambar = null,
     ) {
     }
 
@@ -39,6 +41,7 @@ final class Usaha
             $b['organisasi_id'] === null ? null : (int) $b['organisasi_id'],
             $b['dibuat_oleh'] === null ? null : (int) $b['dibuat_oleh'],
             (string) $b['dibuat_pada'],
+            GambarPasar::kodeSah($b['gambar'] ?? null) ? (string) $b['gambar'] : null,
         );
     }
 
