@@ -33,11 +33,24 @@ final class ProdukDetailHandler extends HandlerPasar
             $harga[$i]['boleh'] = $this->boleh($request, $user, $h['dibuat_oleh']);
         }
 
+        // Pembelian user ini dari modul lain (mis. transaksi di Uang AdeMS); kegagalan sumber itu tidak menggagalkan halaman.
+        $pembelian = [];
+        if ($this->pembelian !== null) {
+            try {
+                $pembelian = $this->pembelian->pembelian($request, $p->kode);
+            } catch (\Throwable $e) {
+                error_log('adems-pasar: harga pembelian tidak terbaca: ' . $e->getMessage());
+            }
+        }
+
         return $this->penyaji->halaman('pasar::produk-detail', $request, $pesan + $this->data() + [
             'produk'    => $p,
             'boleh'     => $this->boleh($request, $user, $p->dibuatOleh),
+            'gambarSiap' => $this->gambar !== null && $this->pasar->gambarTersedia(),
             'admin'     => $this->adminWebsite($request),
-            'ringkasan' => $this->pasar->ringkasanHarga($p),
+            'ringkasan' => $this->pasar->ringkasanHarga($p, $this->hariIni(), $pembelian),
+            'pembelian' => $pembelian,
+            'adaSumberPembelian' => $this->pembelian !== null,
             'harga'     => $harga,
             'merchant'  => $this->pasar->merchantProduk($p),
             'pembuatKode' => $p->pembuatId === null ? null : $this->pasar->usahaId($p->pembuatId)?->kode,
@@ -55,6 +68,10 @@ final class ProdukDetailHandler extends HandlerPasar
         $ip     = self::ip($request);
 
         switch ($isi['aksi'] ?? null) {
+            case 'gambar':
+            case 'hapus_gambar':
+                return $this->alihkan($sesi, $alamat, $this->kirimGambar($request, $user, $p, (string) $isi['aksi']));
+
             case 'ubah':
                 $this->wajibBoleh($request, $user, $p->dibuatOleh);
                 $p = $this->pasar->simpanProduk($this->lingkup, $p, ProdukHandler::isiProduk($isi), $user->id, $ip);
@@ -64,6 +81,7 @@ final class ProdukDetailHandler extends HandlerPasar
             case 'hapus':
                 $this->wajibBoleh($request, $user, $p->dibuatOleh);
                 $this->pasar->hapusProduk($p, $user->id, $ip);
+                $this->gambar?->hapus($p->gambar);
 
                 return $this->alihkan($sesi, $this->alamat['produk'], "{$p->nama} dihapus.");
 
