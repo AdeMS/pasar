@@ -16,7 +16,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * Halaman Merchant: daftar usaha di website ini (?tampil=merchant bawaan, pembuat, atau semua; ?cari=) dan form
  * menambah usaha.
  *
- * Aksi (POST): simpan (usaha baru). Dengan json=1 dijawab {kode, nama} atau {galat}.
+ * Aksi (POST): simpan (usaha baru, dengan cabang pertama dari isian lokasi_nama, lokasi_alamat, lokasi_kota,
+ * lokasi_kota_id, lokasi_lintang, lokasi_bujur bila diisi). Dengan json=1 dijawab {kode, nama} atau {galat}.
  */
 final class MerchantHandler extends HandlerPasar
 {
@@ -46,19 +47,25 @@ final class MerchantHandler extends HandlerPasar
             return new EmptyResponse(400);
         }
 
-        $u = $this->pasar->simpanUsaha($this->lingkup, null, [
+        $lokasi = [];
+        foreach (['nama', 'alamat', 'kota', 'kota_id', 'lintang', 'bujur'] as $k) {
+            $lokasi[$k] = self::teks($isi, 'lokasi_' . $k);
+        }
+        $u = $this->pasar->tambahUsaha($this->lingkup, [
             'nama'       => self::teks($isi, 'nama'),
             'merchant'   => self::json($isi) || self::centang($isi, 'merchant'),
             'pembuat'    => self::centang($isi, 'pembuat'),
             'daring'     => self::centang($isi, 'daring'),
             'situs'      => self::teks($isi, 'situs'),
             'keterangan' => self::teks($isi, 'keterangan'),
-        ], $user->id, self::ip($request));
+        ], $lokasi, $user->id, self::ip($request));
 
         if (self::json($isi)) {
             return new JsonResponse(['kode' => $u->kode, 'nama' => $u->nama]);
         }
 
-        return $this->alihkan($sesi, $this->alamat['merchant'] . '/' . $u->kode, "{$u->nama} ditambahkan.");
+        $galat = $this->gambarDariForm($request, $user, $u, $isi);
+
+        return $this->alihkan($sesi, $this->alamat['merchant'] . '/' . $u->kode, "{$u->nama} ditambahkan.", $galat);
     }
 }
