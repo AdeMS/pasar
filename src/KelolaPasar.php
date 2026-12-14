@@ -146,6 +146,43 @@ final class KelolaPasar
         return $this->usahaId($lama->id) ?? throw new GagalPasar('Usaha gagal disimpan.');
     }
 
+    /**
+     * Menambah usaha sekaligus cabang pertamanya (form Tambah Usaha). Cabang hanya dibuat untuk merchant dan bila
+     * isiannya tidak kosong (nama cabang, alamat, kota, atau titik peta). Keduanya dalam satu transaksi: bila cabang
+     * ditolak, usaha juga tidak jadi ditambahkan.
+     *
+     * @param array<string, mixed> $isi isian usaha (lihat simpanUsaha)
+     * @param array<string, mixed>|null $lokasi isian cabang (lihat simpanLokasi), null = tanpa cabang
+     * @throws GagalPasar
+     */
+    public function tambahUsaha(string $lingkup, array $isi, ?array $lokasi, ?int $pelakuId, string $ip = ''): Usaha
+    {
+        return $this->transaksiDb(function () use ($lingkup, $isi, $lokasi, $pelakuId, $ip): Usaha {
+            $u = $this->simpanUsaha($lingkup, null, $isi, $pelakuId, $ip);
+            if ($u->merchant && $lokasi !== null && ! self::lokasiKosong($lokasi)) {
+                $this->simpanLokasi($u, null, $lokasi, $pelakuId, $ip);
+            }
+
+            return $u;
+        });
+    }
+
+    /**
+     * Isian cabang tanpa nama, alamat, kota, maupun titik peta.
+     *
+     * @param array<string, mixed> $lokasi
+     */
+    public static function lokasiKosong(array $lokasi): bool
+    {
+        foreach (['nama', 'alamat', 'kota', 'lintang', 'bujur'] as $k) {
+            if (is_string($lokasi[$k] ?? null) ? trim($lokasi[$k]) !== '' : ($lokasi[$k] ?? null) !== null) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /** Usaha dengan kode ini di lingkup ini (usaha website lain tidak pernah ditemukan). */
     public function usaha(string $lingkup, string $kode): ?Usaha
     {
