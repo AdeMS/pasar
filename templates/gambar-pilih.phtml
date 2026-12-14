@@ -27,6 +27,7 @@ $ubah = $this->boleh && $this->siap;
         <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#pasarGambarLihat"><i class="bi bi-image me-2"></i>Lihat gambar</button></li>
 <?php endif ?>
 <?php if ($ubah) : ?>
+        <li class="pasar-hanya-sentuh"><label class="dropdown-item mb-0" role="button" for="pasarGambarKamera"><i class="bi bi-camera me-2"></i>Ambil foto</label></li>
         <li><label class="dropdown-item mb-0" role="button" for="pasarGambarFile"><i class="bi bi-upload me-2"></i><?= $url === null ? 'Pilih gambar' : 'Ganti gambar' ?></label></li>
 <?php if ($url !== null) : ?>
         <li><hr class="dropdown-divider"></li>
@@ -43,6 +44,7 @@ $ubah = $this->boleh && $this->siap;
 <form method="post" action="<?= $this->escapeHtmlAttr($this->aksi) ?>" enctype="multipart/form-data" hidden data-pasar-gambar-form>
     <?= $this->csrf ?><input type="hidden" name="aksi" value="gambar">
     <input type="file" id="pasarGambarFile" name="gambar" accept="image/jpeg,image/png,image/webp,image/*">
+    <input type="file" id="pasarGambarKamera" accept="image/*" capture="environment" data-kamera>
 </form>
 <?php endif ?>
 <?php if ($url !== null) : ?>
