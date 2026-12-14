@@ -62,6 +62,7 @@ final class PasarSkema implements SkemaModul
                 daring SMALLINT NOT NULL DEFAULT 0,
                 situs VARCHAR(255) NULL,
                 keterangan VARCHAR(500) NULL,
+                gambar VARCHAR(40) NULL,
                 organisasi_id {$ref} NULL,
                 dibuat_oleh {$ref} NULL,
                 dibuat_pada DATETIME NOT NULL,
@@ -95,6 +96,7 @@ final class PasarSkema implements SkemaModul
                 satuan VARCHAR(10) NOT NULL DEFAULT 'pcs',
                 ukuran DECIMAL(14,4) NULL,
                 keterangan VARCHAR(500) NULL,
+                gambar VARCHAR(40) NULL,
                 dibuat_oleh {$ref} NULL,
                 dibuat_pada DATETIME NOT NULL,
                 diubah_pada DATETIME NULL,
@@ -146,7 +148,13 @@ final class PasarSkema implements SkemaModul
 
     public function kolom(KonteksSkema $k): array
     {
-        return [];
+        $t = new NamaTabel($k->awalan);
+
+        // Gambar merchant dan produk (Pasar 1.2): kode file di folder gambar (GambarPasar).
+        return [
+            $t->usaha  => ['gambar' => 'VARCHAR(40) NULL'],
+            $t->produk => ['gambar' => 'VARCHAR(40) NULL'],
+        ];
     }
 
     public function indeks(KonteksSkema $k): array
