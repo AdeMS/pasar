@@ -14,6 +14,12 @@ Pasar, dan kelak Kedai, Barbershop, dan Saham AdeMS memakai data usaha yang sama
 - **Cabang** setiap merchant: nama cabang, alamat, kota (dengan saran kota bila
   [adems/dapur-user](https://github.com/AdeMS/dapur-user) mengatur sumber kota), dan **titik peta** yang boleh kosong.
   Titik dipilih dengan mengetuk peta atau tombol **Lokasi saya**, dan semua cabang tampil di peta halaman merchant.
+  Cabang pertama bisa langsung diisi di jendela **Tambah Usaha** (bagian Lokasi, boleh kosong, hanya untuk merchant).
+- **Cari tempat** di atas peta cabang: ketik nama tempat atau alamat lalu Enter, pilih hasilnya, maka titik dipasang dan
+  alamat serta kota yang masih kosong ikut terisi. Tombol **Isi alamat dari titik** mengisi alamat dan kota dari titik
+  yang ditandai (atau Lokasi saya). Isian yang diketik sendiri tidak ditimpa. Datanya dari OpenStreetMap lewat
+  [adems/dunia](https://github.com/AdeMS/dunia); toko kecil sering belum ada, tetapi jalan dan tempat terkenal
+  biasanya ketemu.
 - **Produk** dengan pembuat, merek, **satuan** (buah, pak, lusin, kg, gram, liter, ml, meter, cm, kWh), dan **ukuran
   kemasan**. Harga juga dihitung per satuan dasar, sehingga "minyak 2 liter Rp38.000" bisa dibandingkan dengan
   "minyak 1 liter Rp20.000" (Rp19.000 dan Rp20.000 per liter). Pembuat yang belum ada dibuat sendiri saat produk
@@ -41,6 +47,8 @@ Pasar, dan kelak Kedai, Barbershop, dan Saham AdeMS memakai data usaha yang sama
 - [adems/dapur-dashboard](https://github.com/AdeMS/dapur-dashboard) 2.17 atau lebih baru (halaman dari modul lain),
   bersama [adems/dapur-user](https://github.com/AdeMS/dapur-user) dan
   [adems/dapur-database](https://github.com/AdeMS/dapur-database) (ikut terpasang otomatis)
+- [adems/dunia](https://github.com/AdeMS/dunia) 1.2 (pencarian tempat di peta; ikut terpasang otomatis, butuh
+  ekstensi PHP `curl`)
 - [adems/dapur-aset](https://github.com/AdeMS/dapur-aset) 1.5 (CSS, JS, dan Leaflet Pasar dilayani lewat alamat
   `/aset/adems/pasar/...`)
 - MySQL/MariaDB, PostgreSQL, atau SQLite
@@ -75,6 +83,12 @@ Pasar, dan kelak Kedai, Barbershop, dan Saham AdeMS memakai data usaha yang sama
 Menu **Merchant**, **Produk**, dan **Riwayat Pasar** muncul di kelompok "Pasar" pada menu samping dashboard website
 itu.
 
+### Memperbarui dari 1.2 ke 1.3
+
+Jalankan `composer update adems/pasar adems/dunia` (Pasar kini membutuhkan adems/dunia 1.2), tanpa `php dapur pasang`.
+Pencarian tempat memakai server Nominatim umum dan bisa diatur atau dimatikan lewat `'dunia' => ['tempat' => [...]]`
+(lihat README adems/dunia).
+
 ### Memperbarui dari 1.1 ke 1.2
 
 Jalankan `composer update adems/pasar`, lalu `php dapur pasang --website=<domain>`: usaha dan produk mendapat kolom
@@ -97,6 +111,7 @@ Pasar tidak punya route sendiri. Halamannya didaftarkan ke dashboard lewat `'das
 | `/produk/<kode>` | satu produk: ringkasan harga, catat harga, catatan harga, merchant yang menjual, riwayat |
 | `/pasar/riwayat` | semua perubahan Pasar di website ini |
 | `/pasar/saran` | saran isian (JSON) untuk form modul lain |
+| `/pasar/tempat` | pencarian tempat (JSON): `?cari=<teks>` atau `?y=<lintang>&x=<bujur>` |
 | `/pasar/gambar/<kode>` | gambar merchant atau produk (hanya untuk user yang login di website ini) |
 
 Kode di alamat adalah 22 huruf/angka acak, bukan nomor urut. Data website lain tidak pernah terlihat.
