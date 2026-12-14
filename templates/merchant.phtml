@@ -5,6 +5,7 @@
  * @var list<array{usaha: AdeMS\Pasar\Usaha, lokasi: int, produk: int, kota: string}> $daftar
  * @var string $cari
  * @var string $tampil
+ * @var string $urut MerchantHandler::URUT
  * @var array{merchant: string, produk: string, saran: string, riwayat: string, kota: ?string} $alamat
  * @var string|null $pesan
  * @var string|null $galat
@@ -35,7 +36,7 @@ $tautan = fn (array $q): string => $this->escapeHtmlAttr($alamat . ($q === [] ? 
         <div class="card-header pb-0">
             <ul class="nav nav-tabs card-header-tabs">
 <?php foreach (MerchantHandler::TAMPIL as $nilai => $label) : ?>
-                <li class="nav-item"><a class="nav-link<?= $nilai === $this->tampil ? ' active' : '' ?>" href="<?= $tautan(array_filter(['tampil' => $nilai === 'merchant' ? '' : $nilai, 'cari' => $this->cari])) ?>"><?= $this->escapeHtml($label) ?></a></li>
+                <li class="nav-item"><a class="nav-link<?= $nilai === $this->tampil ? ' active' : '' ?>" href="<?= $tautan(array_filter(['tampil' => $nilai === 'merchant' ? '' : $nilai, 'cari' => $this->cari, 'urut' => $this->urut === 'nama' ? '' : $this->urut])) ?>"><?= $this->escapeHtml($label) ?></a></li>
 <?php endforeach ?>
             </ul>
         </div>
@@ -46,9 +47,15 @@ $tautan = fn (array $q): string => $this->escapeHtmlAttr($alamat . ($q === [] ? 
 <?php endif ?>
                 <input type="search" class="form-control" name="cari" value="<?= $this->escapeHtmlAttr($this->cari) ?>" placeholder="Cari nama…" aria-label="Cari merchant" maxlength="100">
                 <button class="btn btn-outline-success"><i class="bi bi-search"></i><span class="visually-hidden">Cari</span></button>
+                <label class="visually-hidden" for="pasarUrut">Urutkan</label>
+                <select class="form-select w-auto" id="pasarUrut" name="urut" title="Urutkan" onchange="this.form.submit()">
+<?php foreach (MerchantHandler::URUT as $kunci => $teks) : ?>
+                    <option value="<?= $kunci ?>"<?= $kunci === $this->urut ? ' selected' : '' ?>><?= $this->escapeHtml($teks) ?></option>
+<?php endforeach ?>
+                </select>
             </form>
 <?php if ($this->cari !== '') : ?>
-            <div class="small text-body-secondary mt-2"><?= count($this->daftar) ?> cocok dengan “<?= $this->escapeHtml($this->cari) ?>” · <a href="<?= $tautan(array_filter(['tampil' => $this->tampil === 'merchant' ? '' : $this->tampil])) ?>">Hapus pencarian</a></div>
+            <div class="small text-body-secondary mt-2"><?= count($this->daftar) ?> cocok dengan “<?= $this->escapeHtml($this->cari) ?>” · <a href="<?= $tautan(array_filter(['tampil' => $this->tampil === 'merchant' ? '' : $this->tampil, 'urut' => $this->urut === 'nama' ? '' : $this->urut])) ?>">Hapus pencarian</a></div>
 <?php endif ?>
         </div>
 <?php if ($this->daftar === []) : ?>
@@ -57,7 +64,7 @@ $tautan = fn (array $q): string => $this->escapeHtmlAttr($alamat . ($q === [] ? 
         <ul class="list-group list-group-flush">
 <?php foreach ($this->daftar as $b) : $u = $b['usaha']; ?>
             <li class="list-group-item list-group-item-action position-relative d-flex align-items-center gap-3">
-                <span class="pasar-ikon"><i class="bi bi-<?= $u->merchant ? ($u->daring ? 'globe2' : 'shop') : 'buildings' ?>"></i></span>
+                <?= $this->partial('pasar::gambar', ['url' => $u->gambar === null ? null : $this->alamat['gambar'] . '/' . $u->gambar, 'ikon' => $u->merchant ? ($u->daring ? 'globe2' : 'shop') : 'buildings']) ?>
                 <div class="flex-grow-1 min-w-0">
                     <a class="stretched-link fw-semibold link-body-emphasis text-decoration-none" href="<?= $this->escapeHtmlAttr($alamat . '/' . $u->kode) ?>"><?= $this->escapeHtml($u->nama) ?></a>
                     <div class="small text-body-secondary text-truncate"><?= $this->escapeHtml(implode(' · ', array_filter([$u->sifat(), $b['kota'], $b['lokasi'] > 1 ? $b['lokasi'] . ' cabang' : '']))) ?></div>
