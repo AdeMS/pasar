@@ -115,3 +115,15 @@
 
 .pasar-saran .pasar-gambar,
 .pasar-saran .pasar-ikon { width: 2rem; height: 2rem; flex: 0 0 2rem; }
+
+/* Jendela Tambah Usaha: tombol lipatan Lokasi (cabang pertama). */
+.pasar-lipat { display: inline-block; transition: transform .2s; }
+[data-pasar-usaha-lokasi] [aria-expanded="true"] .pasar-lipat { transform: rotate(180deg); }
+
+/* Hasil pencarian tempat di isian lokasi cabang. */
+.pasar-tempat-hasil { max-height: 16rem; overflow-y: auto; }
+
+/* Pilihan "Ambil foto" (kamera) hanya di layar sentuh; di komputer cukup "Pilih gambar". */
+@media (pointer: fine) {
+    .pasar-hanya-sentuh { display: none; }
+}
