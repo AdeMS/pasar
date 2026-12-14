@@ -1,0 +1,57 @@
+<?php
+/**
+ * Isian cabang: nama cabang, alamat, kota (dengan saran kota bila diatur), dan titik peta (ketuk peta, Lokasi saya,
+ * Hapus titik). Dipakai jendela Cabang di halaman merchant dan bagian Lokasi di jendela Tambah Usaha.
+ *
+ * @var string $id awalan id elemen, mis. 'pasarLokasi'
+ * @var string $awalan awalan nama isian, mis. '' atau 'lokasi_'
+ * @var string|null $kota alamat saran kota, null = tanpa saran
+ * @var string|null $tempat alamat pencarian tempat (nama tempat ke titik, titik ke alamat), null = tidak diaktifkan
+ */
+use AdeMS\Pasar\KelolaPasar;
+
+$id = $this->escapeHtmlAttr($this->id);
+$n  = fn (string $nama): string => $this->escapeHtmlAttr(($this->awalan ?? '') . $nama);
+$tempat = $this->tempat ?? null;
+?>
+            <div data-pasar-lokasi-isian<?= $tempat !== null ? ' data-pasar-tempat="' . $this->escapeHtmlAttr($tempat) . '"' : '' ?>>
+                <div class="mb-3">
+                    <label class="form-label" for="<?= $id ?>Nama">Nama cabang <span class="fw-normal text-body-secondary">(boleh kosong)</span></label>
+                    <input class="form-control" id="<?= $id ?>Nama" name="<?= $n('nama') ?>" maxlength="<?= KelolaPasar::PANJANG_NAMA ?>" placeholder="mis. Cabang Sudirman">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="<?= $id ?>Alamat">Alamat</label>
+                    <input class="form-control" id="<?= $id ?>Alamat" name="<?= $n('alamat') ?>" data-isian="alamat" maxlength="<?= KelolaPasar::PANJANG_ALAMAT ?>">
+                </div>
+                <div class="mb-3 position-relative">
+                    <label class="form-label" for="<?= $id ?>Kota">Kota</label>
+                    <input class="form-control" id="<?= $id ?>Kota" name="<?= $n('kota') ?>" data-isian="kota" maxlength="<?= KelolaPasar::PANJANG_NAMA ?>"<?= $this->kota !== null ? ' data-pasar-kota="' . $this->escapeHtmlAttr($this->kota) . '" data-saran-tujuan="#' . $id . 'KotaId"' : '' ?>>
+                    <input type="hidden" data-isian="kota_id" name="<?= $n('kota_id') ?>" id="<?= $id ?>KotaId">
+                </div>
+                <div data-pasar-titik>
+                    <span class="form-label d-block">Titik peta <span class="fw-normal text-body-secondary">(boleh kosong)</span></span>
+<?php if ($tempat !== null) : ?>
+                    <div class="position-relative mb-2">
+                        <div class="input-group">
+                            <input type="search" class="form-control" data-pasar-tempat-cari placeholder="Cari nama tempat atau alamat" aria-label="Cari nama tempat atau alamat" enterkeyhint="search" maxlength="150" autocomplete="off">
+                            <button type="button" class="btn btn-outline-secondary" data-pasar-tempat-tombol><i class="bi bi-search"></i><span class="visually-hidden">Cari tempat</span></button>
+                        </div>
+                        <div class="list-group pasar-tempat-hasil mt-1" data-pasar-tempat-hasil hidden></div>
+                    </div>
+<?php endif ?>
+                    <div class="pasar-peta pasar-peta-pilih" data-pasar-pilih-titik></div>
+                    <div class="d-flex align-items-center gap-2 mt-2 flex-wrap">
+                        <span class="small text-body-secondary flex-grow-1" data-pasar-titik-teks>Ketuk peta untuk menandai lokasi.</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pasar-lokasi-saya><i class="bi bi-crosshair me-1"></i>Lokasi saya</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pasar-hapus-titik><i class="bi bi-x-lg me-1"></i>Hapus titik</button>
+<?php if ($tempat !== null) : ?>
+                        <button type="button" class="btn btn-sm btn-outline-success" data-pasar-tempat-isi disabled><i class="bi bi-signpost-2 me-1"></i>Isi alamat dari titik</button>
+<?php endif ?>
+                    </div>
+<?php if ($tempat !== null) : ?>
+                    <div class="small mt-1" data-pasar-tempat-status aria-live="polite"></div>
+<?php endif ?>
+                    <input type="hidden" name="<?= $n('lintang') ?>" data-titik="lintang">
+                    <input type="hidden" name="<?= $n('bujur') ?>" data-titik="bujur">
+                </div>
+            </div>
