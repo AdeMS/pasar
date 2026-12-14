@@ -1,0 +1,60 @@
+<?php
+/**
+ * Gambar merchant/produk di kartu judul halaman detail. Yang boleh mengubah bisa mengetuknya: Lihat gambar, Pilih
+ * gambar (diperkecil di browser lalu dikirim), Hapus gambar. Yang lain hanya bisa melihat.
+ *
+ * @var string|null $url alamat gambar, null = belum ada
+ * @var string $ikon ikon pengganti
+ * @var string $nama nama merchant/produk (judul jendela lihat gambar)
+ * @var string $aksi alamat form (halaman detail)
+ * @var string $csrf isian token CSRF (HTML)
+ * @var bool $boleh boleh mengubah
+ * @var bool $siap kolom gambar sudah dipasang dan server bisa mengolah gambar
+ */
+$url  = $this->url ?? null;
+$ubah = $this->boleh && $this->siap;
+?>
+<div class="dropdown pasar-gambar-pilih">
+<?php if ($ubah || $url !== null) : ?>
+    <button class="btn p-0 border-0 position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Gambar <?= $this->escapeHtmlAttr($this->nama) ?>">
+        <?= $this->partial('pasar::gambar', ['url' => $url, 'ikon' => $this->ikon, 'ukuran' => '3.5rem']) ?>
+<?php if ($ubah) : ?>
+        <span class="pasar-gambar-kamera"><i class="bi bi-camera"></i></span>
+<?php endif ?>
+    </button>
+    <ul class="dropdown-menu">
+<?php if ($url !== null) : ?>
+        <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#pasarGambarLihat"><i class="bi bi-image me-2"></i>Lihat gambar</button></li>
+<?php endif ?>
+<?php if ($ubah) : ?>
+        <li><label class="dropdown-item mb-0" role="button" for="pasarGambarFile"><i class="bi bi-upload me-2"></i><?= $url === null ? 'Pilih gambar' : 'Ganti gambar' ?></label></li>
+<?php if ($url !== null) : ?>
+        <li><hr class="dropdown-divider"></li>
+        <li><form method="post" action="<?= $this->escapeHtmlAttr($this->aksi) ?>"><?= $this->csrf ?><input type="hidden" name="aksi" value="hapus_gambar">
+            <button class="dropdown-item text-danger" data-judul="Hapus Gambar" data-tombol="Hapus" data-bahaya="1" data-konfirmasi="<?= $this->escapeHtmlAttr('Hapus gambar <b>' . $this->escapeHtml($this->nama) . '</b>?') ?>"><i class="bi bi-trash me-2"></i>Hapus gambar</button></form></li>
+<?php endif ?>
+<?php endif ?>
+    </ul>
+<?php else : ?>
+    <?= $this->partial('pasar::gambar', ['url' => null, 'ikon' => $this->ikon, 'ukuran' => '3.5rem']) ?>
+<?php endif ?>
+</div>
+<?php if ($ubah) : ?>
+<form method="post" action="<?= $this->escapeHtmlAttr($this->aksi) ?>" enctype="multipart/form-data" hidden data-pasar-gambar-form>
+    <?= $this->csrf ?><input type="hidden" name="aksi" value="gambar">
+    <input type="file" id="pasarGambarFile" name="gambar" accept="image/jpeg,image/png,image/webp,image/*">
+</form>
+<?php endif ?>
+<?php if ($url !== null) : ?>
+<div class="modal fade" id="pasarGambarLihat" tabindex="-1" aria-labelledby="pasarGambarLihatJudul" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5 text-truncate" id="pasarGambarLihatJudul"><?= $this->escapeHtml($this->nama) ?></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body text-center"><img class="img-fluid rounded" src="<?= $this->escapeHtmlAttr($url) ?>" alt="Gambar <?= $this->escapeHtmlAttr($this->nama) ?>"></div>
+        </div>
+    </div>
+</div>
+<?php endif ?>
