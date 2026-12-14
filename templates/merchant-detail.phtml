@@ -161,7 +161,7 @@ if ($this->boleh) {
             <input type="hidden" name="aksi" value="ubah">
             <div class="modal-header"><h2 class="modal-title h5" id="pasarUsahaUbahJudul">Ubah Usaha</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
             <div class="modal-body">
-<?= $this->partial('pasar::isian-usaha', ['usaha' => $u, 'bawaan' => 'merchant']) ?>
+<?= $this->partial('pasar::isian-usaha', ['usaha' => $u, 'bawaan' => 'merchant', 'gambarSiap' => $this->boleh && $this->gambarSiap, 'urlGambar' => $u->gambar === null ? null : $this->alamat['gambar'] . '/' . $u->gambar]) ?>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-success fw-semibold">Simpan</button></div>
         </form>
@@ -176,30 +176,7 @@ if ($this->boleh) {
             <input type="hidden" name="kode" value="">
             <div class="modal-header"><h2 class="modal-title h5" id="pasarLokasiJudul">Cabang</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
             <div class="modal-body">
-                <div class="mb-3">
-                    <label class="form-label" for="pasarLokasiNama">Nama cabang <span class="fw-normal text-body-secondary">(boleh kosong)</span></label>
-                    <input class="form-control" id="pasarLokasiNama" name="nama" maxlength="<?= KelolaPasar::PANJANG_NAMA ?>" placeholder="mis. Cabang Sudirman">
-                </div>
-                <div class="mb-3">
-                    <label class="form-label" for="pasarLokasiAlamat">Alamat</label>
-                    <input class="form-control" id="pasarLokasiAlamat" name="alamat" maxlength="<?= KelolaPasar::PANJANG_ALAMAT ?>">
-                </div>
-                <div class="mb-3 position-relative">
-                    <label class="form-label" for="pasarLokasiKota">Kota</label>
-                    <input class="form-control" id="pasarLokasiKota" name="kota" maxlength="<?= KelolaPasar::PANJANG_NAMA ?>"<?= $this->alamat['kota'] !== null ? ' data-pasar-kota="' . $this->escapeHtmlAttr($this->alamat['kota']) . '" data-saran-tujuan="#pasarLokasiKotaId"' : '' ?>>
-                    <input type="hidden" name="kota_id" id="pasarLokasiKotaId">
-                </div>
-                <div>
-                    <span class="form-label d-block">Titik peta <span class="fw-normal text-body-secondary">(boleh kosong)</span></span>
-                    <div class="pasar-peta pasar-peta-pilih" data-pasar-pilih-titik></div>
-                    <div class="d-flex align-items-center gap-2 mt-2 flex-wrap">
-                        <span class="small text-body-secondary flex-grow-1" data-pasar-titik-teks>Ketuk peta untuk menandai lokasi.</span>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pasar-lokasi-saya><i class="bi bi-crosshair me-1"></i>Lokasi saya</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pasar-hapus-titik><i class="bi bi-x-lg me-1"></i>Hapus titik</button>
-                    </div>
-                    <input type="hidden" name="lintang">
-                    <input type="hidden" name="bujur">
-                </div>
+<?= $this->partial('pasar::isian-lokasi', ['id' => 'pasarLokasi', 'awalan' => '', 'kota' => $this->alamat['kota'], 'tempat' => $this->alamat['tempat'] ?? null]) ?>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-success fw-semibold">Simpan</button></div>
         </form>
