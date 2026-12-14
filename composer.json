@@ -36,6 +36,7 @@
         "adems/dapur-dashboard": "^2.17",
         "adems/dapur-database": "^1.3",
         "adems/dapur-user": "^2.13",
+        "adems/dunia": "^1.2",
         "laminas/laminas-db": "^2.22",
         "laminas/laminas-diactoros": "^3.0",
         "psr/container": "^1.1 || ^2.0",
