@@ -71,7 +71,7 @@ final class MerchantDetailHandler extends HandlerPasar
                     'keterangan' => self::teks($isi, 'keterangan'),
                 ], $user->id, $ip);
 
-                return $this->alihkan($sesi, $alamat, "{$u->nama} disimpan.");
+                return $this->alihkan($sesi, $alamat, "{$u->nama} disimpan.", $this->gambarDariForm($request, $user, $u, $isi));
 
             case 'hapus':
                 $this->wajibBoleh($request, $user, $u->dibuatOleh);
