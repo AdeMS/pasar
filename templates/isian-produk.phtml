@@ -5,6 +5,8 @@
  *
  * @var AdeMS\Pasar\Produk|null $produk
  * @var string $saran alamat saran (JSON)
+ * @var bool $gambarSiap tampilkan isian Gambar
+ * @var string|null $urlGambar gambar produk sekarang
  */
 use AdeMS\Pasar\KelolaPasar;
 use AdeMS\Pasar\Satuan;
@@ -13,6 +15,9 @@ $p  = $this->produk;
 $id = $p === null ? 'baru' : 'ubah';
 $ukuran = $p?->ukuran === null ? '' : rtrim(rtrim(number_format($p->ukuran, 4, ',', ''), '0'), ',');
 ?>
+<?php if ($this->gambarSiap ?? false) : ?>
+<?= $this->partial('pasar::isian-gambar', ['url' => $this->urlGambar ?? null, 'ikon' => 'box-seam', 'id' => 'produk-' . $id]) ?>
+<?php endif ?>
                 <div class="mb-3">
                     <label class="form-label" for="pasarProdukNama-<?= $id ?>">Nama produk</label>
                     <input class="form-control" id="pasarProdukNama-<?= $id ?>" name="nama" required maxlength="<?= KelolaPasar::PANJANG_NAMA ?>" value="<?= $this->escapeHtmlAttr($p?->nama ?? '') ?>" placeholder="mis. Minyak Goreng">
