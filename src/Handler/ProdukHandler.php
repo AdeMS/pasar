@@ -100,7 +100,9 @@ final class ProdukHandler extends HandlerPasar
             return new JsonResponse(['kode' => $p->kode, 'nama' => $p->namaLengkap(), 'satuan' => $p->satuan, 'ukuran' => $p->ukuran]);
         }
 
-        return $this->alihkan($sesi, $this->alamat['produk'] . '/' . $p->kode, "{$p->nama} ditambahkan.");
+        $galat = $this->gambarDariForm($request, $user, $p, $isi);
+
+        return $this->alihkan($sesi, $this->alamat['produk'] . '/' . $p->kode, "{$p->nama} ditambahkan.", $galat);
     }
 
     /**
