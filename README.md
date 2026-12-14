@@ -89,6 +89,16 @@ Jalankan `composer update adems/pasar adems/dunia` (Pasar kini membutuhkan adems
 Pencarian tempat memakai server Nominatim umum dan bisa diatur atau dimatikan lewat `'dunia' => ['tempat' => [...]]`
 (lihat README adems/dunia).
 
+Perubahan lain di 1.3:
+- **Lokasi di Tambah Usaha**: merchant baru bisa langsung diberi cabang pertama (nama cabang, alamat, kota, titik peta).
+  Kotak **Cari nama tempat atau alamat** memasang titik dan mengisi alamat serta kota yang masih kosong; **Isi alamat
+  dari titik** melakukan hal yang sama dari titik yang ditandai. Isian yang Anda ketik sendiri tidak ditimpa.
+- **Gambar di form Tambah/Ubah** merchant dan produk: isian Gambar paling atas; ketuk lingkaran gambar untuk menu Ambil
+  foto, Pilih/Ganti gambar, dan Hapus gambar, sama seperti di halaman detail.
+- **Ambil foto** (layar sentuh saja) langsung membuka kamera belakang, juga di menu gambar halaman detail.
+- **Potong gambar**: dengan Dapur AdeMS 2.19 ke atas, gambar dibuka dulu di jendela Potong Gambar (Persegi atau Bebas);
+  di inti yang lebih lama gambar dikirim utuh.
+
 ### Memperbarui dari 1.1 ke 1.2
 
 Jalankan `composer update adems/pasar`, lalu `php dapur pasang --website=<domain>`: usaha dan produk mendapat kolom
