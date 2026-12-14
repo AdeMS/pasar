@@ -7,6 +7,9 @@
  * @var bool $admin admin website (boleh melepas produk dari merchant)
  * @var array{terakhir: ?array<string, mixed>, terendah: ?array<string, mixed>, rata: ?int, jumlah: int, dasar: ?int, labelDasar: string} $ringkasan
  * @var list<array<string, mixed>> $harga
+ * @var list<array{harga: int, mata_uang: string, tanggal: string, merchant: string, merchant_kode: string, banyak: ?string, tautan: ?string}> $pembelian
+ *      pembelian produk ini oleh user yang sedang login (dari modul lain, mis. Uang AdeMS); hanya terlihat olehnya
+ * @var bool $adaSumberPembelian ada modul yang menyediakan harga pembelian (HargaPembelian)
  * @var list<array{usaha: AdeMS\Pasar\Usaha, harga: ?array<string, mixed>}> $merchant
  * @var list<string> $pembuat
  * @var string|null $pembuatKode kode usaha pembuat produk ini
@@ -24,6 +27,12 @@ use AdeMS\Pasar\Tampilan;
 
 $p    = $this->produk;
 $r    = $this->ringkasan;
+// Keterangan sumber harga di kotak ringkasan: pembelian sendiri atau catatan harga, lalu tanggal dan tempat.
+$asal = fn (array $h, bool $tanggal = true): string => $this->escapeHtml(implode(' · ', array_filter([
+    ($h['sumber'] ?? '') === 'pembelian' ? 'Anda beli' : 'Catatan',
+    $tanggal ? $this->tanggal($h['tanggal']) : '',
+    $h['merchant'] ?? '',
+])));
 $this->headTitle($p->nama);
 $csrf = '<input type="hidden" name="' . $this->escapeHtmlAttr($this->fieldCsrf) . '" value="' . $this->escapeHtmlAttr($this->tokenCsrf) . '">';
 $aksi = $this->escapeHtmlAttr($this->alamat['produk'] . '/' . $p->kode);
@@ -43,7 +52,9 @@ $keterangan = implode(' · ', array_filter([$p->merek ?? '', $p->teksUkuran()]))
 <?= Tampilan::css($this, 'css/pasar.css') ?>
 <div class="container py-4">
     <nav class="small mb-2"><a href="<?= $this->escapeHtmlAttr($this->alamat['produk']) ?>" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Produk</a></nav>
-<?= $this->partial('pasar::judul', ['judul' => $p->nama, 'ikon' => 'box-seam', 'keterangan' => $keterangan, 'kanan' => $menu]) ?>
+<?= $this->partial('pasar::judul', ['judul' => $p->nama, 'ikon' => 'box-seam', 'keterangan' => $keterangan, 'kanan' => $menu,
+    'gambar' => $this->partial('pasar::gambar-pilih', ['url' => $p->gambar === null ? null : $this->alamat['gambar'] . '/' . $p->gambar, 'ikon' => 'box-seam',
+        'nama' => $p->nama, 'aksi' => $this->alamat['produk'] . '/' . $p->kode, 'csrf' => $csrf, 'boleh' => $this->boleh, 'siap' => $this->gambarSiap])]) ?>
 
 <?= $this->partial('pasar::pesan', ['pesan' => $this->pesan, 'galat' => $this->galat]) ?>
 
@@ -62,17 +73,17 @@ $keterangan = implode(' · ', array_filter([$p->merek ?? '', $p->teksUkuran()]))
         <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
             <div class="small text-body-secondary">Harga terakhir</div>
             <div class="fs-5 fw-semibold uang-angka"><?= $r['terakhir'] !== null ? $this->escapeHtml($this->rupiah($r['terakhir']['harga'])) : '–' ?></div>
-            <div class="small text-body-secondary"><?= $r['terakhir'] !== null ? $this->escapeHtml($this->tanggal($r['terakhir']['tanggal']) . ($r['terakhir']['merchant'] !== '' ? ' · ' . $r['terakhir']['merchant'] : '')) : 'Belum ada catatan' ?></div>
+            <div class="small text-body-secondary"><?= $r['terakhir'] !== null ? $asal($r['terakhir']) : 'Belum ada harga' ?></div>
         </div></div></div>
         <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
             <div class="small text-body-secondary">Termurah <?= KelolaPasar::HARI_RINGKASAN ?> hari</div>
             <div class="fs-5 fw-semibold uang-angka"><?= $r['terendah'] !== null ? $this->escapeHtml($this->rupiah($r['terendah']['harga'])) : '–' ?></div>
-            <div class="small text-body-secondary"><?= $r['terendah'] !== null ? $this->escapeHtml($r['terendah']['merchant'] !== '' ? $r['terendah']['merchant'] : $this->tanggal($r['terendah']['tanggal'])) : '' ?></div>
+            <div class="small text-body-secondary"><?= $r['terendah'] !== null ? $asal($r['terendah']) : '' ?></div>
         </div></div></div>
         <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
             <div class="small text-body-secondary">Rata-rata <?= KelolaPasar::HARI_RINGKASAN ?> hari</div>
             <div class="fs-5 fw-semibold uang-angka"><?= $r['rata'] !== null ? $this->escapeHtml($this->rupiah($r['rata'])) : '–' ?></div>
-            <div class="small text-body-secondary"><?= $r['jumlah'] > 0 ? $r['jumlah'] . ' catatan' : '' ?></div>
+            <div class="small text-body-secondary"><?= $r['jumlah'] > 0 ? $r['jumlah'] . ' harga' : '' ?></div>
         </div></div></div>
         <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
             <div class="small text-body-secondary">Per <?= $this->escapeHtml($r['labelDasar']) ?></div>
@@ -110,12 +121,42 @@ $keterangan = implode(' · ', array_filter([$p->merek ?? '', $p->teksUkuran()]))
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2 mt-3">
-                    <span class="small text-body-secondary flex-grow-1">Untuk harga yang dilihat di toko atau iklan. Harga pembelian Anda sendiri tercatat dari Uang AdeMS dan hanya terlihat oleh Anda.</span>
+                    <span class="small text-body-secondary flex-grow-1">Untuk harga yang dilihat di toko atau iklan.<?= $this->adaSumberPembelian ? ' Harga pembelian Anda sendiri diambil dari transaksi Anda dan hanya terlihat oleh Anda.' : '' ?></span>
                     <button class="btn btn-success fw-semibold">Catat</button>
                 </div>
             </form>
         </div>
     </div>
+
+<?php if ($this->adaSumberPembelian) : ?>
+    <div class="card mb-4">
+        <div class="card-header fw-semibold d-flex align-items-center gap-2"><i class="bi bi-bag-check"></i><span class="me-auto">Pembelian Anda</span><span class="small fw-normal text-body-secondary text-nowrap" title="Hanya terlihat oleh Anda"><i class="bi bi-lock"></i><span class="d-none d-sm-inline ms-1">hanya terlihat oleh Anda</span><span class="visually-hidden d-sm-none">hanya terlihat oleh Anda</span></span></div>
+<?php if ($this->pembelian === []) : ?>
+        <div class="card-body text-body-secondary small">Belum ada pembelian. Pilih produk ini di rincian item saat mencatat transaksi, isi banyaknya dan harga satuannya.</div>
+<?php else : ?>
+        <ul class="list-group list-group-flush">
+<?php foreach ($this->pembelian as $b) : ?>
+            <li class="list-group-item d-flex align-items-center gap-3<?= $b['tautan'] !== null ? ' list-group-item-action position-relative' : '' ?>">
+                <div class="flex-grow-1 min-w-0">
+<?php if ($b['tautan'] !== null) : ?>
+                    <a class="stretched-link text-reset text-decoration-none fw-semibold" href="<?= $this->escapeHtmlAttr($b['tautan']) ?>"><?= $this->escapeHtml($this->tanggal($b['tanggal'])) ?></a>
+<?php else : ?>
+                    <span class="fw-semibold"><?= $this->escapeHtml($this->tanggal($b['tanggal'])) ?></span>
+<?php endif ?>
+                    <div class="small text-body-secondary text-truncate"><?= $this->escapeHtml(implode(' · ', array_filter([$b['merchant'], $b['banyak'] !== null ? '× ' . $b['banyak'] : '']))) ?></div>
+                </div>
+                <div class="text-end">
+                    <div class="fw-semibold uang-angka"><?= $this->escapeHtml($b['mata_uang'] === 'IDR' ? $this->rupiah($b['harga']) : $b['mata_uang'] . ' ' . Tampilan::isianHarga($b['harga'])) ?></div>
+<?php if ($b['mata_uang'] === 'IDR') : ?>
+                    <div class="small text-body-secondary uang-angka"><?= $this->escapeHtml($this->rupiah(Satuan::hargaDasar($b['harga'], $p->satuan, $p->ukuran))) ?>/<?= $this->escapeHtml(Satuan::labelDasar($p->satuan)) ?></div>
+<?php endif ?>
+                </div>
+            </li>
+<?php endforeach ?>
+        </ul>
+<?php endif ?>
+    </div>
+<?php endif ?>
 
     <div class="card mb-4">
         <div class="card-header fw-semibold"><i class="bi bi-list-ul me-2"></i>Catatan harga</div>
