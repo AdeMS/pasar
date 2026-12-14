@@ -1,0 +1,15 @@
+<?php
+/**
+ * Gambar kecil merchant/produk, atau ikon bulat bila belum ada gambar.
+ *
+ * @var string|null $url alamat gambar (PabrikLayanan::JALUR_GAMBAR/<kode>), null = ikon
+ * @var string $ikon nama ikon Bootstrap Icons tanpa awalan bi-
+ * @var string $ukuran ukuran CSS (bawaan 2.5rem)
+ */
+$ukuran = $this->ukuran ?? '2.5rem';
+?>
+<?php if (($this->url ?? null) !== null) : ?>
+<img class="pasar-gambar" src="<?= $this->escapeHtmlAttr($this->url) ?>" alt="" loading="lazy" style="width: <?= $this->escapeHtmlAttr($ukuran) ?>; height: <?= $this->escapeHtmlAttr($ukuran) ?>; flex: 0 0 <?= $this->escapeHtmlAttr($ukuran) ?>">
+<?php else : ?>
+<span class="pasar-ikon" style="width: <?= $this->escapeHtmlAttr($ukuran) ?>; height: <?= $this->escapeHtmlAttr($ukuran) ?>; flex: 0 0 <?= $this->escapeHtmlAttr($ukuran) ?>"><i class="bi bi-<?= $this->escapeHtmlAttr($this->ikon) ?>"></i></span>
+<?php endif ?>
