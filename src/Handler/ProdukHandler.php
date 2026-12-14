@@ -7,6 +7,7 @@ namespace AdeMS\Pasar\Handler;
 use AdeMS\Dapur\User\Sesi;
 use AdeMS\Dapur\User\User;
 use AdeMS\Pasar\GagalPasar;
+use AdeMS\Pasar\KelolaPasar;
 use AdeMS\Pasar\Produk;
 use Laminas\Diactoros\Response\EmptyResponse;
 use Laminas\Diactoros\Response\JsonResponse;
@@ -21,18 +22,63 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final class ProdukHandler extends HandlerPasar
 {
+    /** Pilihan urutan daftar: kunci => teks. */
+    public const URUT = ['nama' => 'Nama (A–Z)', 'terbaru' => 'Terbaru ditambahkan', 'merchant' => 'Paling banyak merchant'];
+
     protected function tampil(ServerRequestInterface $request, User $user, array $pesan): ResponseInterface
     {
         $q        = $request->getQueryParams();
         $cari     = is_string($q['cari'] ?? null) ? mb_substr(trim($q['cari']), 0, 100) : '';
         $merchant = is_string($q['merchant'] ?? null) ? $this->pasar->usaha($this->lingkup, $q['merchant']) : null;
+        $urut     = is_string($q['urut'] ?? null) && isset(self::URUT[$q['urut']]) ? $q['urut'] : 'nama';
+
+        $daftar = $this->pasar->daftarProduk($this->lingkup, $cari, $merchant, null, KelolaPasar::BATAS_DAFTAR, $urut);
+        $daftar = $this->denganPembelian($request, $daftar);
 
         return $this->penyaji->halaman('pasar::produk', $request, $pesan + $this->data() + [
-            'daftar'   => $this->pasar->daftarProduk($this->lingkup, $cari, $merchant),
+            'daftar'   => $daftar,
             'cari'     => $cari,
+            'urut'     => $urut,
             'merchant' => $merchant,
             'buka'     => isset($q['tambah']),
         ]);
+    }
+
+    /**
+     * Produk tanpa catatan harga diberi harga pembelian terakhir user ini (bila ada modul sumber pembelian),
+     * ditandai 'sumber' => 'pembelian'. Harga dari catatan diberi 'sumber' => 'catatan'.
+     *
+     * @param list<array{produk: \AdeMS\Pasar\Produk, merchant: int, harga: ?array<string, mixed>}> $daftar
+     * @return list<array{produk: \AdeMS\Pasar\Produk, merchant: int, harga: ?array<string, mixed>}>
+     */
+    private function denganPembelian(ServerRequestInterface $request, array $daftar): array
+    {
+        $kosong = [];
+        foreach ($daftar as $i => $b) {
+            if ($b['harga'] !== null) {
+                $daftar[$i]['harga']['sumber'] = 'catatan';
+            } else {
+                $kosong[] = $b['produk']->kode;
+            }
+        }
+        if ($kosong === [] || $this->pembelian === null) {
+            return $daftar;
+        }
+        try {
+            $terakhir = $this->pembelian->terakhir($request, $kosong);
+        } catch (\Throwable $e) {
+            error_log('adems/pasar: harga pembelian tidak terbaca: ' . $e->getMessage());
+
+            return $daftar;
+        }
+        foreach ($daftar as $i => $b) {
+            $h = $terakhir[$b['produk']->kode] ?? null;
+            if ($b['harga'] === null && $h !== null && ($h['mata_uang'] ?? 'IDR') === 'IDR') {
+                $daftar[$i]['harga'] = $h + ['sumber' => 'pembelian'];
+            }
+        }
+
+        return $daftar;
     }
 
     protected function kirim(ServerRequestInterface $request, User $user, Sesi $sesi, array $isi): ResponseInterface
