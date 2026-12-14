@@ -1,5 +1,6 @@
 /*
- * Pasar AdeMS: jendela konfirmasi, saran isian (merchant, produk, kota), peta cabang, dan pemilih titik peta.
+ * Pasar AdeMS: jendela konfirmasi, saran isian (merchant, produk, kota), peta cabang, pemilih titik peta, dan
+ * pencarian tempat (nama tempat ke titik, titik ke alamat).
  * Dimuat dengan defer, sesudah Bootstrap dan Leaflet.
  */
 (() => {
@@ -262,85 +263,239 @@
         }
     });
 
-    const modal = document.getElementById('pasarLokasi');
-    const wadahPilih = modal?.querySelector('[data-pasar-pilih-titik]');
-    if (!modal || !wadahPilih) {
-        return;
-    }
-    const form = modal.querySelector('form');
-    const lintang = form.elements.lintang;
-    const bujur = form.elements.bujur;
-    const teksTitik = modal.querySelector('[data-pasar-titik-teks]');
-    let peta = null;
-    let penanda = null;
+    // Pemilih titik: setiap [data-pasar-lokasi-isian] berisi isian alamat/kota, wadah peta, teks koordinat, tombol
+    // Lokasi saya, Hapus titik, dan (bila diaktifkan) cari tempat serta Isi alamat dari titik, dan isian tersembunyi
+    // lintang/bujur. Peta baru dibuat saat wadahnya terlihat (jendela atau lipatan dibuka).
+    const pemilihTitik = (wadahLuar) => {
+        const wadah = wadahLuar.querySelector('[data-pasar-pilih-titik]');
+        const lintang = wadahLuar.querySelector('[data-titik=lintang]');
+        const bujur = wadahLuar.querySelector('[data-titik=bujur]');
+        const teksTitik = wadahLuar.querySelector('[data-pasar-titik-teks]');
+        let peta = null;
+        let penanda = null;
 
-    const tulisTitik = () => {
-        teksTitik.textContent = lintang.value === ''
-            ? 'Ketuk peta untuk menandai lokasi.'
-            : `${Number(lintang.value).toFixed(6)}, ${Number(bujur.value).toFixed(6)}`;
-    };
-    const aturTitik = (lat, lng, geser) => {
-        if (lat === null) {
-            lintang.value = '';
-            bujur.value = '';
+        const tulisTitik = () => {
+            teksTitik.textContent = lintang.value === ''
+                ? 'Ketuk peta untuk menandai lokasi.'
+                : `${Number(lintang.value).toFixed(6)}, ${Number(bujur.value).toFixed(6)}`;
+            const isi = wadahLuar.querySelector('[data-pasar-tempat-isi]');
+            if (isi) { isi.disabled = lintang.value === ''; }
+        };
+        const aturTitik = (lat, lng, geser) => {
+            if (lat === null) {
+                lintang.value = '';
+                bujur.value = '';
+                penanda?.remove();
+                penanda = null;
+            } else {
+                lintang.value = lat.toFixed(7);
+                bujur.value = lng.toFixed(7);
+                if (peta) {
+                    if (!penanda) {
+                        penanda = L.marker([lat, lng], { draggable: true }).addTo(peta);
+                        penanda.on('dragend', () => { const p = penanda.getLatLng(); aturTitik(p.lat, p.lng, false); });
+                    } else {
+                        penanda.setLatLng([lat, lng]);
+                    }
+                    if (geser) { peta.setView([lat, lng], Math.max(peta.getZoom(), 16)); }
+                }
+            }
+            tulisTitik();
+        };
+        // Dipanggil sesudah wadah terlihat: buat peta (sekali), sesuaikan ukuran, tampilkan titik yang ada.
+        const tampil = () => {
+            if (!peta) {
+                peta = L.map(wadah).setView([-2.5, 118], 4);
+                ubin(peta);
+                peta.on('click', (e) => aturTitik(e.latlng.lat, e.latlng.lng, false));
+            }
+            peta.invalidateSize();
             penanda?.remove();
             penanda = null;
-        } else {
-            lintang.value = lat.toFixed(7);
-            bujur.value = lng.toFixed(7);
-            if (!penanda) {
-                penanda = L.marker([lat, lng], { draggable: true }).addTo(peta);
-                penanda.on('dragend', () => { const p = penanda.getLatLng(); aturTitik(p.lat, p.lng, false); });
+            if (lintang.value !== '') {
+                aturTitik(Number(lintang.value), Number(bujur.value), true);
             } else {
-                penanda.setLatLng([lat, lng]);
+                tulisTitik();
             }
-            if (geser) { peta.setView([lat, lng], Math.max(peta.getZoom(), 16)); }
+        };
+        wadahLuar.querySelector('[data-pasar-hapus-titik]').addEventListener('click', () => aturTitik(null));
+
+        // Pencarian tempat (adems/dunia): nama tempat ke titik, dan titik ke alamat. Alamat dan kota hanya diisi bila
+        // masih kosong atau sebelumnya diisi otomatis; yang diketik sendiri tidak ditimpa.
+        const urlTempat = wadahLuar.dataset.pasarTempat || '';
+        const cari = wadahLuar.querySelector('[data-pasar-tempat-cari]');
+        const daftar = wadahLuar.querySelector('[data-pasar-tempat-hasil]');
+        const status = wadahLuar.querySelector('[data-pasar-tempat-status]');
+        const tombolIsi = wadahLuar.querySelector('[data-pasar-tempat-isi]');
+        const isian = (n) => wadahLuar.querySelector(`[data-isian=${n}]`);
+        const tulisStatus = (teks, galat) => {
+            if (!status) { return; }
+            status.textContent = teks || '';
+            status.className = 'small mt-1 ' + (galat ? 'text-danger' : 'text-body-secondary');
+        };
+        const tanyaTempat = async (q) => {
+            const r = await fetch(`${urlTempat}?${new URLSearchParams(q)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            let d = null;
+            try { d = await r.json(); } catch { d = null; }
+            if (!r.ok || !d || !Array.isArray(d.hasil)) {
+                throw new Error((d && d.galat) || 'Pencarian tempat sedang tidak bisa dipakai. Coba lagi sebentar.');
+            }
+            return d.hasil;
+        };
+        // Hasil: isian yang diisi, dan isian yang tidak ditimpa karena sudah diketik sendiri.
+        const isiAlamat = (t) => {
+            const terisi = [];
+            const ditahan = [];
+            [['alamat', t.alamat], ['kota', t.kota]].forEach(([n, nilai]) => {
+                const e = isian(n);
+                if (!e || !nilai) { return; }
+                if (e.value.trim() !== '' && e.dataset.otomatis !== '1') { ditahan.push(n); return; }
+                e.value = nilai;
+                e.dataset.otomatis = '1';
+                terisi.push(n);
+                if (n === 'kota' && isian('kota_id')) { isian('kota_id').value = ''; }
+            });
+            return { terisi, ditahan };
+        };
+        const kalimatIsi = (t, awal) => {
+            const { terisi, ditahan } = isiAlamat(t);
+            if (terisi.length) {
+                return `${awal}; ${terisi.join(' dan ')} diisi` + (ditahan.length ? ` (${ditahan.join(' dan ')} yang Anda ketik tidak ditimpa).` : '.');
+            }
+            if (ditahan.length) {
+                return `${awal}; ${ditahan.join(' dan ')} sudah Anda isi sendiri, tidak ditimpa.`;
+            }
+            return `${awal}; alamat jalan dan kota di sini tidak dikenal. Perbesar peta dan tandai titik yang lebih tepat.`;
+        };
+        ['alamat', 'kota'].forEach((n) => isian(n)?.addEventListener('input', (e) => { delete e.target.dataset.otomatis; }));
+        const aturTombolIsi = () => { if (tombolIsi) { tombolIsi.disabled = lintang.value === ''; } };
+        const tutupDaftar = () => { if (daftar) { daftar.hidden = true; daftar.replaceChildren(); } };
+
+        const jalankanCari = async () => {
+            const teks = cari.value.trim();
+            if (teks.length < 3) { tulisStatus('Tulis paling sedikit 3 huruf.', true); return; }
+            tulisStatus('Mencari tempat…');
+            tutupDaftar();
+            const q = { cari: teks };
+            if (peta) {
+                const b = peta.getBounds();
+                if (peta.getZoom() >= 8) { q.dekat = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((n) => n.toFixed(4)).join(','); }
+            }
+            try {
+                const hasil = await tanyaTempat(q);
+                if (!hasil.length) {
+                    tulisStatus('Tidak ada tempat yang cocok. Coba tulis lebih lengkap, misalnya dengan nama jalan atau kota.', true);
+                    return;
+                }
+                tulisStatus('');
+                hasil.forEach((t) => {
+                    const b = el('button', 'list-group-item list-group-item-action py-2');
+                    b.type = 'button';
+                    b.append(el('div', 'fw-semibold', t.nama));
+                    if (t.keterangan) { b.append(el('div', 'small text-body-secondary text-truncate', t.keterangan)); }
+                    b.addEventListener('click', () => {
+                        tutupDaftar();
+                        aturTitik(t.y, t.x, true);
+                        if (peta) { peta.setView([t.y, t.x], 17); }
+                        tulisStatus(kalimatIsi(t, `${t.nama} dipilih`));
+                    });
+                    daftar.append(b);
+                });
+                daftar.append(el('div', 'list-group-item small text-body-secondary py-1', 'Data tempat © OpenStreetMap'));
+                daftar.hidden = false;
+            } catch (e) {
+                tulisStatus(e.message, true);
+            }
+        };
+        if (cari && urlTempat) {
+            cari.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); jalankanCari(); }
+                if (e.key === 'Escape' && !daftar.hidden) { e.preventDefault(); e.stopPropagation(); tutupDaftar(); }
+            });
+            wadahLuar.querySelector('[data-pasar-tempat-tombol]').addEventListener('click', jalankanCari);
         }
-        tulisTitik();
+        if (tombolIsi && urlTempat) {
+            tombolIsi.addEventListener('click', async () => {
+                if (lintang.value === '') { return; }
+                tombolIsi.disabled = true;
+                tulisStatus('Mencari alamat…');
+                try {
+                    const hasil = await tanyaTempat({ y: lintang.value, x: bujur.value });
+                    if (!hasil.length) {
+                        tulisStatus('Alamat di titik ini tidak dikenal.', true);
+                    } else {
+                        tulisStatus(kalimatIsi(hasil[0], `Titik ini: ${hasil[0].nama}`));
+                    }
+                } catch (e) {
+                    tulisStatus(e.message, true);
+                }
+                aturTombolIsi();
+            });
+        }
+        // Mengosongkan bagian pencarian (jendela dibuka lagi).
+        const bersihkan = () => {
+            if (cari) { cari.value = ''; }
+            tutupDaftar();
+            tulisStatus('');
+            ['alamat', 'kota'].forEach((n) => { if (isian(n)) { delete isian(n).dataset.otomatis; } });
+        };
+        const saya = wadahLuar.querySelector('[data-pasar-lokasi-saya]');
+        if (!navigator.geolocation) {
+            saya.hidden = true;
+        }
+        saya.addEventListener('click', () => {
+            saya.disabled = true;
+            navigator.geolocation.getCurrentPosition((p) => {
+                saya.disabled = false;
+                aturTitik(p.coords.latitude, p.coords.longitude, true);
+            }, () => {
+                saya.disabled = false;
+                teksTitik.textContent = 'Lokasi perangkat tidak bisa dibaca. Ketuk peta untuk menandai lokasi.';
+            }, { enableHighAccuracy: true, timeout: 15000 });
+        });
+
+        return { tampil, aturTitik, bersihkan, lintang, bujur };
     };
 
-    modal.addEventListener('show.bs.modal', (e) => {
-        const l = JSON.parse(e.relatedTarget?.dataset.lokasi || '{}');
-        form.elements.kode.value = l.kode || '';
-        form.elements.nama.value = l.nama || '';
-        form.elements.alamat.value = l.alamat || '';
-        form.elements.kota.value = l.kota || '';
-        form.elements.kota_id.value = l.kota_id || '';
-        modal.querySelector('.modal-title').textContent = l.kode ? 'Ubah Cabang' : 'Tambah Cabang';
-        lintang.value = l.lintang ?? '';
-        bujur.value = l.bujur ?? '';
-    });
-    modal.addEventListener('shown.bs.modal', () => {
-        if (!peta) {
-            peta = L.map(wadahPilih).setView([-2.5, 118], 4);
-            ubin(peta);
-            peta.on('click', (e) => aturTitik(e.latlng.lat, e.latlng.lng, false));
-        }
-        peta.invalidateSize();
-        penanda?.remove();
-        penanda = null;
-        if (lintang.value !== '') {
-            aturTitik(Number(lintang.value), Number(bujur.value), true);
-        } else {
-            tulisTitik();
-        }
-        form.elements.nama.focus();
-    });
-    modal.querySelector('[data-pasar-hapus-titik]').addEventListener('click', () => aturTitik(null));
-    const saya = modal.querySelector('[data-pasar-lokasi-saya]');
-    if (!navigator.geolocation) {
-        saya.hidden = true;
+    // Jendela Cabang di halaman merchant: tambah atau ubah satu cabang.
+    const modal = document.getElementById('pasarLokasi');
+    const titikCabang = modal?.querySelector('[data-pasar-lokasi-isian]');
+    if (modal && titikCabang) {
+        const form = modal.querySelector('form');
+        const pemilih = pemilihTitik(titikCabang);
+        modal.addEventListener('show.bs.modal', (e) => {
+            const l = JSON.parse(e.relatedTarget?.dataset.lokasi || '{}');
+            form.elements.kode.value = l.kode || '';
+            form.elements.nama.value = l.nama || '';
+            form.elements.alamat.value = l.alamat || '';
+            form.elements.kota.value = l.kota || '';
+            form.elements.kota_id.value = l.kota_id || '';
+            modal.querySelector('.modal-title').textContent = l.kode ? 'Ubah Cabang' : 'Tambah Cabang';
+            pemilih.lintang.value = l.lintang ?? '';
+            pemilih.bujur.value = l.bujur ?? '';
+            pemilih.bersihkan();
+        });
+        modal.addEventListener('shown.bs.modal', () => {
+            pemilih.tampil();
+            form.elements.nama.focus();
+        });
     }
-    saya.addEventListener('click', () => {
-        saya.disabled = true;
-        navigator.geolocation.getCurrentPosition((p) => {
-            saya.disabled = false;
-            aturTitik(p.coords.latitude, p.coords.longitude, true);
-        }, () => {
-            saya.disabled = false;
-            teksTitik.textContent = 'Lokasi perangkat tidak bisa dibaca. Ketuk peta untuk menandai lokasi.';
-        }, { enableHighAccuracy: true, timeout: 15000 });
-    });
+
+    // Jendela Tambah Usaha: bagian Lokasi (cabang pertama) hanya untuk merchant, peta dibuat saat lipatan dibuka.
+    const bagian = document.querySelector('[data-pasar-usaha-lokasi]');
+    const titikUsaha = bagian?.querySelector('[data-pasar-lokasi-isian]');
+    if (bagian && titikUsaha) {
+        const pemilih = pemilihTitik(titikUsaha);
+        const lipat = bagian.querySelector('.collapse');
+        const merchant = bagian.closest('form').elements.merchant;
+        const sesuaikan = () => { bagian.hidden = !merchant.checked; };
+        merchant.addEventListener('change', sesuaikan);
+        sesuaikan();
+        lipat.addEventListener('shown.bs.collapse', () => pemilih.tampil());
+        bagian.closest('.modal')?.addEventListener('shown.bs.modal', () => {
+            if (lipat.classList.contains('show')) { pemilih.tampil(); }
+        });
+    }
 })();
 
 // ---------------------------------------------------------------------- gambar merchant/produk
@@ -348,16 +503,35 @@
 // unggah server, lalu form dikirim. Server mengolahnya lagi menjadi WebP 512 px.
 (() => {
     const form = document.querySelector('[data-pasar-gambar-form]');
-    const input = form?.querySelector('input[type=file]');
+    const input = form?.querySelector('input[type=file][name=gambar]');
+    // "Ambil foto" memakai isian kamera tanpa nama (capture): fotonya dipindah ke isian gambar lalu diproses sama.
+    const kamera = form?.querySelector('input[data-kamera]');
     if (!input) {
         return;
     }
     const SISI = 1024;
     const blob = (kanvas, jenis, mutu) => new Promise((ok) => kanvas.toBlob(ok, jenis, mutu));
+    kamera?.addEventListener('change', () => {
+        if (kamera.files?.length) {
+            input.files = kamera.files;
+            input.dispatchEvent(new Event('change'));
+        }
+    });
     input.addEventListener('change', async () => {
-        const file = input.files?.[0];
+        let file = input.files?.[0];
         if (!file) {
             return;
+        }
+        // Potong dulu (inti Dapur 2.19 ke atas; inti lama: gambar dipakai utuh). Batal = gambar tidak jadi diganti.
+        if (window.dapurPotongGambar) {
+            file = await window.dapurPotongGambar(file);
+            if (!file) {
+                input.value = '';
+                return;
+            }
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            input.files = dt.files;
         }
         try {
             const gambar = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -383,6 +557,123 @@
             // Browser tidak bisa membaca gambar ini: kirim apa adanya, server yang memeriksa.
         }
         form.submit();
+    });
+})();
+
+// Isian Gambar di form Tambah/Ubah merchant dan produk: pratinjau langsung, file diperkecil di browser (1024 px) sebelum
+// form dikirim, Hapus mengisi hapus_gambar = 1. Form dikirim sebagai multipart.
+(() => {
+    const SISI = 1024;
+    const blob = (kanvas, jenis, mutu) => new Promise((ok) => kanvas.toBlob(ok, jenis, mutu));
+    const perkecil = async (file) => {
+        const gambar = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        const skala = Math.min(1, SISI / Math.max(gambar.width, gambar.height));
+        const kanvas = document.createElement('canvas');
+        kanvas.width = Math.max(1, Math.round(gambar.width * skala));
+        kanvas.height = Math.max(1, Math.round(gambar.height * skala));
+        kanvas.getContext('2d').drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
+        let hasil = await blob(kanvas, 'image/webp', 0.9);
+        if (!hasil || hasil.type !== 'image/webp') {
+            hasil = await blob(kanvas, 'image/png');
+        }
+        if (hasil && hasil.size > 1900000) {
+            hasil = await blob(kanvas, 'image/jpeg', 0.88);
+        }
+        if (!hasil) {
+            return file;
+        }
+        const akhiran = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' }[hasil.type] || 'img';
+        return new File([hasil], 'gambar.' + akhiran, { type: hasil.type });
+    };
+    document.querySelectorAll('[data-pasar-isian-gambar]').forEach((wadah) => {
+        const form = wadah.closest('form');
+        const input = wadah.querySelector('input[name=gambar]');
+        const kamera = wadah.querySelector('input[data-kamera]');
+        const hapus = wadah.querySelector('input[name=hapus_gambar]');
+        const tombolHapus = wadah.querySelector('[data-hapus]');
+        const pratinjau = wadah.querySelector('[data-pratinjau]');
+        const teksPilih = wadah.querySelector('[data-teks-pilih]');
+        const awal = pratinjau.innerHTML;
+        const adaAwal = wadah.hasAttribute('data-ada-awal');
+        // Item menu yang hanya berarti bila ada gambar (Hapus), dan teks Pilih/Ganti gambar.
+        const aturAda = (ada) => {
+            wadah.querySelectorAll('[data-ada]').forEach((el) => { el.hidden = !ada; });
+            teksPilih.textContent = ada ? 'Ganti gambar' : 'Pilih gambar';
+        };
+        let tunggu = null;
+        // Gambar terakhir yang diterima: dipasang lagi bila pemotongan gambar berikutnya dibatalkan.
+        let terakhir = null;
+        form.enctype = 'multipart/form-data';
+        const tampil = (src) => {
+            if (src) {
+                const g = document.createElement('img');
+                g.className = 'pasar-gambar';
+                g.alt = '';
+                g.src = src;
+                Object.assign(g.style, { width: '3.5rem', height: '3.5rem', flex: '0 0 3.5rem' });
+                pratinjau.replaceChildren(g);
+            } else {
+                pratinjau.innerHTML = awal;
+                if (adaAwal) {
+                    // Gambar lama dihapus: tampilkan ikon pengganti.
+                    pratinjau.innerHTML = `<span class="pasar-ikon" style="width: 3.5rem; height: 3.5rem; flex: 0 0 3.5rem"><i class="bi bi-${pratinjau.dataset.ikon}"></i></span>`;
+                }
+            }
+        };
+        input.addEventListener('change', () => {
+            let file = input.files?.[0];
+            if (!file) {
+                return;
+            }
+            tunggu = (async () => {
+                // Potong dulu (inti Dapur 2.19 ke atas). Batal = pilihan sebelumnya tetap.
+                if (window.dapurPotongGambar) {
+                    file = await window.dapurPotongGambar(file);
+                    const dt = new DataTransfer();
+                    if (file || terakhir) {
+                        dt.items.add(file || terakhir);
+                    }
+                    input.files = dt.files;
+                    if (!file) {
+                        tunggu = null;
+                        return;
+                    }
+                }
+                try {
+                    const kecil = await perkecil(file);
+                    const dt = new DataTransfer();
+                    dt.items.add(kecil);
+                    input.files = dt.files;
+                } catch {
+                    // Tidak bisa dibaca browser: dikirim apa adanya, server yang memeriksa.
+                }
+                tampil(URL.createObjectURL(input.files[0]));
+                terakhir = input.files[0];
+                hapus.value = '';
+                aturAda(true);
+                tunggu = null;
+            })();
+        });
+        kamera?.addEventListener('change', () => {
+            if (kamera.files?.length) {
+                input.files = kamera.files;
+                input.dispatchEvent(new Event('change'));
+            }
+        });
+        tombolHapus.addEventListener('click', () => {
+            input.value = '';
+            terakhir = null;
+            hapus.value = adaAwal ? '1' : '';
+            aturAda(false);
+            tampil(null);
+        });
+        // Kirim sesudah gambar selesai diperkecil.
+        form.addEventListener('submit', (e) => {
+            if (tunggu) {
+                e.preventDefault();
+                tunggu.then(() => form.requestSubmit(e.submitter || undefined));
+            }
+        }, true);
     });
 })();
 
