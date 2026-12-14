@@ -20,6 +20,8 @@ final class Produk
         public readonly ?string $keterangan,
         public readonly ?int $dibuatOleh,
         public readonly string $dibuatPada,
+        /** Kode gambar (GambarPasar), atau null. */
+        public readonly ?string $gambar = null,
     ) {
     }
 
@@ -39,6 +41,7 @@ final class Produk
             is_string($b['keterangan'] ?? null) && $b['keterangan'] !== '' ? $b['keterangan'] : null,
             $b['dibuat_oleh'] === null ? null : (int) $b['dibuat_oleh'],
             (string) $b['dibuat_pada'],
+            GambarPasar::kodeSah($b['gambar'] ?? null) ? (string) $b['gambar'] : null,
         );
     }
 
