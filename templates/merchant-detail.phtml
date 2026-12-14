@@ -38,7 +38,10 @@ if ($this->boleh) {
 <?= Tampilan::css($this, 'vendor/leaflet/leaflet.css', 'css/pasar.css') ?>
 <div class="container py-4">
     <nav class="small mb-2"><a href="<?= $this->escapeHtmlAttr($this->alamat['merchant']) ?>" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Merchant</a></nav>
-<?= $this->partial('pasar::judul', ['judul' => $u->nama, 'ikon' => $u->merchant ? ($u->daring ? 'globe2' : 'shop') : 'buildings', 'keterangan' => $u->sifat(), 'kanan' => $menu]) ?>
+<?php $ikonUsaha = $u->merchant ? ($u->daring ? 'globe2' : 'shop') : 'buildings'; ?>
+<?= $this->partial('pasar::judul', ['judul' => $u->nama, 'ikon' => $ikonUsaha, 'keterangan' => $u->sifat(), 'kanan' => $menu,
+    'gambar' => $this->partial('pasar::gambar-pilih', ['url' => $u->gambar === null ? null : $this->alamat['gambar'] . '/' . $u->gambar, 'ikon' => $ikonUsaha,
+        'nama' => $u->nama, 'aksi' => $this->alamat['merchant'] . '/' . $u->kode, 'csrf' => $csrf, 'boleh' => $this->boleh, 'siap' => $this->gambarSiap])]) ?>
 
 <?= $this->partial('pasar::pesan', ['pesan' => $this->pesan, 'galat' => $this->galat]) ?>
 
