@@ -11,6 +11,7 @@ use AdeMS\Pasar\Handler\ProdukDetailHandler;
 use AdeMS\Pasar\Handler\ProdukHandler;
 use AdeMS\Pasar\Handler\RiwayatHandler;
 use AdeMS\Pasar\Handler\SaranHandler;
+use AdeMS\Pasar\Handler\TempatHandler;
 
 /**
  * Pasar AdeMS sebagai modul Dapur. Cantumkan SESUDAH ConfigProvider dashboard pada 'modul' di config/website.php (atau
@@ -41,6 +42,7 @@ final class ConfigProvider
                     ['rute' => 'pasar.produk', 'jalur' => PabrikLayanan::JALUR_PRODUK, 'handler' => ProdukHandler::class, 'metode' => ['GET', 'POST'], 'menu' => $menu('Produk', 'box-seam', 61)],
                     ['rute' => 'pasar.riwayat', 'jalur' => PabrikLayanan::JALUR_RIWAYAT, 'handler' => RiwayatHandler::class, 'menu' => $menu('Riwayat Pasar', 'clock-history', 62)],
                     ['rute' => 'pasar.saran', 'jalur' => PabrikLayanan::JALUR_SARAN, 'handler' => SaranHandler::class],
+                    ['rute' => 'pasar.tempat', 'jalur' => PabrikLayanan::JALUR_TEMPAT, 'handler' => TempatHandler::class],
                     ['rute' => 'pasar.gambar', 'jalur' => PabrikLayanan::JALUR_GAMBAR . '/{kode:[a-f0-9]{32}}', 'handler' => GambarHandler::class],
                 ],
             ],
