@@ -45,6 +45,7 @@ final class KelolaPasar
     public const LABEL_SASARAN   = [self::USAHA => 'Usaha', self::LOKASI => 'Cabang', self::PRODUK => 'Produk', self::TERSEDIA => 'Produk di merchant', self::HARGA => 'Harga'];
     public const LABEL_PERISTIWA = [self::TAMBAH => 'Ditambahkan', self::UBAH => 'Diubah', self::HAPUS => 'Dihapus'];
 
+    public const PESAN_GAMBAR_BELUM = 'Kolom gambar belum dibuat. Jalankan "php dapur pasang" dari folder inti Dapur.';
     public const PESAN_BELUM_DIPASANG = 'Tabel Pasar belum dibuat. Jalankan "php dapur pasang" dari folder inti Dapur.';
 
     private const HURUF_KODE = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -168,7 +169,7 @@ final class KelolaPasar
      *
      * @return list<array{usaha: Usaha, lokasi: int, produk: int, kota: string}>
      */
-    public function daftarUsaha(string $lingkup, string $cari = '', ?string $sifat = null, int $batas = self::BATAS_DAFTAR): array
+    public function daftarUsaha(string $lingkup, string $cari = '', ?string $sifat = null, int $batas = self::BATAS_DAFTAR, string $urut = 'nama'): array
     {
         $u = $this->q($this->t->usaha);
         $l = $this->q($this->t->lokasi);
@@ -185,7 +186,11 @@ final class KelolaPasar
         ], $this->baris(
             "SELECT u.*, (SELECT COUNT(*) FROM {$l} l WHERE l.usaha_id = u.id) AS jumlah_lokasi, {$produk} AS jumlah_produk,"
             . " (SELECT MIN(l2.kota) FROM {$l} l2 WHERE l2.usaha_id = u.id) AS kota_pertama"
-            . " FROM {$u} u WHERE {$saring} ORDER BY LOWER(u.nama), u.id" . self::batas($batas),
+            . " FROM {$u} u WHERE {$saring} ORDER BY " . match ($urut) {
+                'terbaru' => 'u.dibuat_pada DESC, u.id DESC',
+                'produk'  => 'jumlah_produk DESC, LOWER(u.nama), u.id',
+                default   => 'LOWER(u.nama), u.id',
+            } . self::batas($batas),
             $nilai,
         ));
     }
@@ -199,11 +204,11 @@ final class KelolaPasar
     {
         $hasil = [];
         foreach ($this->daftarUsaha($lingkup, $cari, 'merchant', max($batas * 3, 30)) as $b) {
-            $hasil[] = ['kode' => $b['usaha']->kode, 'nama' => $b['usaha']->nama, 'teks' => $b['usaha']->daring ? 'daring' : $b['kota'], 'awal' => self::diawali($b['usaha']->nama, $cari)];
+            $hasil[] = ['kode' => $b['usaha']->kode, 'nama' => $b['usaha']->nama, 'teks' => $b['usaha']->daring ? 'daring' : $b['kota'], 'gambar' => $b['usaha']->gambar, 'awal' => self::diawali($b['usaha']->nama, $cari)];
         }
         usort($hasil, static fn (array $a, array $b): int => [$b['awal'], mb_strtolower($a['nama'])] <=> [$a['awal'], mb_strtolower($b['nama'])]);
 
-        return array_map(static fn (array $s): array => ['kode' => $s['kode'], 'nama' => $s['nama'], 'teks' => $s['teks']], array_slice($hasil, 0, $batas));
+        return array_map(static fn (array $s): array => ['kode' => $s['kode'], 'nama' => $s['nama'], 'teks' => $s['teks'], 'gambar' => $s['gambar']], array_slice($hasil, 0, $batas));
     }
 
     /**
@@ -289,6 +294,55 @@ final class KelolaPasar
             'SELECT nama FROM ' . $this->q($this->t->usaha) . ' WHERE lingkup = ? AND pembuat = 1 ORDER BY LOWER(nama)',
             [$lingkup],
         ));
+    }
+
+    /** Kolom gambar merchant dan produk sudah dipasang (Pasar 1.2, lewat php dapur pasang). */
+    public function gambarTersedia(): bool
+    {
+        if ($this->gambarAda === null) {
+            try {
+                $this->baris('SELECT gambar FROM ' . $this->q($this->t->usaha) . ' WHERE 1 = 0');
+                $this->baris('SELECT gambar FROM ' . $this->q($this->t->produk) . ' WHERE 1 = 0');
+                $this->gambarAda = true;
+            } catch (Throwable) {
+                $this->gambarAda = false;
+            }
+        }
+
+        return $this->gambarAda;
+    }
+
+    private ?bool $gambarAda = null;
+
+    /** Kode gambar dipakai merchant atau produk di website (lingkup) ini. */
+    public function gambarDipakai(string $lingkup, string $kode): bool
+    {
+        if (! $this->gambarTersedia() || ! GambarPasar::kodeSah($kode)) {
+            return false;
+        }
+        foreach ([$this->t->usaha, $this->t->produk] as $tabel) {
+            if ($this->baris('SELECT 1 FROM ' . $this->q($tabel) . ' WHERE lingkup = ? AND gambar = ?', [$lingkup, $kode]) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Mengganti (kode baru) atau melepas (null) gambar merchant atau produk. Mengembalikan kode gambar lama agar
+     * pemanggil bisa menghapus filenya.
+     */
+    public function aturGambar(Usaha|Produk $x, ?string $kode, ?int $pelakuId, string $ip = ''): ?string
+    {
+        if (! $this->gambarTersedia()) {
+            throw new GagalPasar(self::PESAN_GAMBAR_BELUM);
+        }
+        $tabel = $x instanceof Usaha ? $this->t->usaha : $this->t->produk;
+        $this->jalankan('UPDATE ' . $this->q($tabel) . ' SET gambar = ?, diubah_pada = ? WHERE id = ?', [$kode, self::sekarang(), $x->id]);
+        $this->catat($x->lingkup, $x instanceof Usaha ? self::USAHA : self::PRODUK, $x->kode, $x->nama, self::UBAH, $kode === null ? 'gambar dihapus' : 'gambar diganti', $pelakuId, $ip);
+
+        return $x->gambar;
     }
 
     public function hapusUsaha(Usaha $u, ?int $pelakuId, string $ip = ''): void
@@ -455,7 +509,7 @@ final class KelolaPasar
      *
      * @return list<array{produk: Produk, merchant: int, harga: ?array<string, mixed>}>
      */
-    public function daftarProduk(string $lingkup, string $cari = '', ?Usaha $merchant = null, ?Usaha $pembuat = null, int $batas = self::BATAS_DAFTAR): array
+    public function daftarProduk(string $lingkup, string $cari = '', ?Usaha $merchant = null, ?Usaha $pembuat = null, int $batas = self::BATAS_DAFTAR, string $urut = 'nama'): array
     {
         $s = $this->q($this->t->tersedia);
         [$saring, $nilai] = $this->saringProduk($lingkup, $cari);
@@ -469,7 +523,11 @@ final class KelolaPasar
         }
 
         $baris = $this->baris(
-            $this->sqlProduk(", (SELECT COUNT(*) FROM {$s} s2 WHERE s2.produk_id = p.id) AS jumlah_merchant") . " WHERE {$saring} ORDER BY LOWER(p.nama), p.id" . self::batas($batas),
+            $this->sqlProduk(", (SELECT COUNT(*) FROM {$s} s2 WHERE s2.produk_id = p.id) AS jumlah_merchant") . " WHERE {$saring} ORDER BY " . match ($urut) {
+                'terbaru'  => 'p.dibuat_pada DESC, p.id DESC',
+                'merchant' => 'jumlah_merchant DESC, LOWER(p.nama), p.id',
+                default    => 'LOWER(p.nama), p.id',
+            } . self::batas($batas),
             $nilai,
         );
         $terakhir = $this->hargaTerakhir(array_map(static fn (array $b): int => (int) $b['id'], $baris), $merchant);
@@ -659,16 +717,27 @@ final class KelolaPasar
     }
 
     /**
-     * Ringkasan harga manual dalam rupiah: terakhir, terendah, dan rata-rata dalam HARI_RINGKASAN hari, beserta harga
-     * per satuan dasar (per kg, per liter, per buah).
+     * Ringkasan harga produk (hanya rupiah): harga terakhir, termurah dan rata-rata dalam 90 hari terakhir, harga per
+     * satuan dasar. Sumbernya catatan harga manual di Pasar ditambah $pembelian (pembelian user yang sedang login dari
+     * modul lain, lihat HargaPembelian). Setiap harga membawa 'sumber': 'catatan' atau 'pembelian'.
      *
+     * @param list<array{harga: int, mata_uang: string, tanggal: string, merchant: string}> $pembelian
      * @return array{terakhir: ?array<string, mixed>, terendah: ?array<string, mixed>, rata: ?int, jumlah: int, dasar: ?int, labelDasar: string}
      */
-    public function ringkasanHarga(Produk $p, string $hariIni = ''): array
+    public function ringkasanHarga(Produk $p, string $hariIni = '', array $pembelian = []): array
     {
         $hariIni = $hariIni !== '' ? $hariIni : gmdate('Y-m-d');
         $dari    = (new DateTimeImmutable($hariIni))->modify('-' . self::HARI_RINGKASAN . ' days')->format('Y-m-d');
-        $semua   = array_values(array_filter($this->harga($p, 500), static fn (array $h): bool => $h['mata_uang'] === 'IDR'));
+        $semua   = [];
+        foreach ($pembelian as $h) {
+            $semua[] = $h + ['sumber' => 'pembelian'];
+        }
+        foreach ($this->harga($p, 500) as $h) {
+            $semua[] = $h + ['sumber' => 'catatan'];
+        }
+        $semua = array_values(array_filter($semua, static fn (array $h): bool => $h['mata_uang'] === 'IDR'));
+        // Terbaru dulu; pada tanggal yang sama pembelian sendiri lebih dulu (urutan stabil dari penggabungan di atas).
+        usort($semua, static fn (array $x, array $y): int => strcmp($y['tanggal'], $x['tanggal']));
         $baru    = array_values(array_filter($semua, static fn (array $h): bool => $h['tanggal'] >= $dari));
         $terendah = null;
         foreach ($baru as $h) {
@@ -834,6 +903,7 @@ final class KelolaPasar
             'satuan'   => $p->satuan,
             'ukuran'   => $p->ukuran,
             'harga'    => $harga['harga'] ?? null,
+            'gambar'   => $p->gambar,
             'awal'     => self::diawali($p->nama, $cari),
         ];
     }
