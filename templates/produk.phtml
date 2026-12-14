@@ -88,7 +88,7 @@ $m      = $this->merchant;
 <?php if ($m !== null) : ?>
                 <p class="small text-body-secondary"><i class="bi bi-shop me-1"></i>Produk ini sekalian dicatat dijual di <?= $this->escapeHtml($m->nama) ?>.</p>
 <?php endif ?>
-<?= $this->partial('pasar::isian-produk', ['produk' => null, 'saran' => $this->alamat['saran']]) ?>
+<?= $this->partial('pasar::isian-produk', ['produk' => null, 'saran' => $this->alamat['saran'], 'gambarSiap' => $this->gambarSiap ?? false]) ?>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-success fw-semibold">Simpan</button></div>
         </form>
