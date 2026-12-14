@@ -84,3 +84,34 @@
 .pasar-saran .dropdown-item:active small {
     color: inherit;
 }
+
+/* Gambar merchant/produk (logo, foto): kotak bersudut, gambar utuh (tidak dipotong). */
+.pasar-gambar {
+    display: inline-block;
+    object-fit: contain;
+    border-radius: .5rem;
+    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color-translucent);
+}
+
+.pasar-gambar-pilih > button { line-height: 0; }
+
+.pasar-gambar-kamera {
+    position: absolute;
+    right: -.25rem;
+    bottom: -.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    font-size: .8rem;
+    line-height: 1;
+    color: #fff;
+    background-color: var(--bs-link-color);
+    border: 2px solid var(--bs-body-bg);
+}
+
+.pasar-saran .pasar-gambar,
+.pasar-saran .pasar-ikon { width: 2rem; height: 2rem; flex: 0 0 2rem; }
