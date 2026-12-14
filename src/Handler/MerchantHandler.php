@@ -6,6 +6,7 @@ namespace AdeMS\Pasar\Handler;
 
 use AdeMS\Dapur\User\Sesi;
 use AdeMS\Dapur\User\User;
+use AdeMS\Pasar\KelolaPasar;
 use Laminas\Diactoros\Response\EmptyResponse;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -21,15 +22,20 @@ final class MerchantHandler extends HandlerPasar
 {
     public const TAMPIL = ['merchant' => 'Merchant', 'pembuat' => 'Pembuat', 'semua' => 'Semua'];
 
+    /** Pilihan urutan daftar: kunci => teks. */
+    public const URUT = ['nama' => 'Nama (A–Z)', 'terbaru' => 'Terbaru ditambahkan', 'produk' => 'Paling banyak produk'];
+
     protected function tampil(ServerRequestInterface $request, User $user, array $pesan): ResponseInterface
     {
         $q      = $request->getQueryParams();
         $cari   = is_string($q['cari'] ?? null) ? mb_substr(trim($q['cari']), 0, 100) : '';
         $tampil = is_string($q['tampil'] ?? null) && isset(self::TAMPIL[$q['tampil']]) ? $q['tampil'] : 'merchant';
+        $urut   = is_string($q['urut'] ?? null) && isset(self::URUT[$q['urut']]) ? $q['urut'] : 'nama';
 
         return $this->penyaji->halaman('pasar::merchant', $request, $pesan + $this->data() + [
-            'daftar' => $this->pasar->daftarUsaha($this->lingkup, $cari, $tampil === 'semua' ? null : $tampil),
+            'daftar' => $this->pasar->daftarUsaha($this->lingkup, $cari, $tampil === 'semua' ? null : $tampil, KelolaPasar::BATAS_DAFTAR, $urut),
             'cari'   => $cari,
+            'urut'   => $urut,
             'tampil' => $tampil,
         ]);
     }
