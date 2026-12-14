@@ -76,7 +76,7 @@ final class ProdukDetailHandler extends HandlerPasar
                 $this->wajibBoleh($request, $user, $p->dibuatOleh);
                 $p = $this->pasar->simpanProduk($this->lingkup, $p, ProdukHandler::isiProduk($isi), $user->id, $ip);
 
-                return $this->alihkan($sesi, $alamat, "{$p->nama} disimpan.");
+                return $this->alihkan($sesi, $alamat, "{$p->nama} disimpan.", $this->gambarDariForm($request, $user, $p, $isi));
 
             case 'hapus':
                 $this->wajibBoleh($request, $user, $p->dibuatOleh);
