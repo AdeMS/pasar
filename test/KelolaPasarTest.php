@@ -66,6 +66,36 @@ final class KelolaPasarTest extends TestCase
         self::assertSame([], $this->pasar->lokasi($u));
     }
 
+    public function testTambahUsahaDenganCabangPertama(): void
+    {
+        $kosong = ['nama' => '', 'alamat' => ' ', 'kota' => '', 'kota_id' => '', 'lintang' => '', 'bujur' => ''];
+        self::assertTrue(K::lokasiKosong($kosong));
+
+        // Isian lokasi kosong: usaha saja.
+        $a = $this->pasar->tambahUsaha(self::W, ['nama' => 'Toko A', 'merchant' => '1'], $kosong, 1);
+        self::assertSame([], $this->pasar->lokasi($a));
+
+        // Merchant dengan lokasi: cabang pertama ikut dibuat.
+        $b = $this->pasar->tambahUsaha(self::W, ['nama' => 'Toko B', 'merchant' => '1'], ['alamat' => 'Jl. Sudirman 1', 'kota' => 'Kota Medan', 'kota_id' => '12', 'lintang' => '3,5952', 'bujur' => '98.6722'], 1);
+        $l = $this->pasar->lokasi($b);
+        self::assertCount(1, $l);
+        self::assertSame('Jl. Sudirman 1', $l[0]['alamat']);
+        self::assertSame(12, $l[0]['kota_id']);
+        self::assertSame(3.5952, $l[0]['lintang']);
+
+        // Pembuat saja: isian lokasi diabaikan.
+        $c = $this->pasar->tambahUsaha(self::W, ['nama' => 'Pabrik C', 'pembuat' => '1'], ['kota' => 'Kota Medan'], 1);
+        self::assertSame([], $this->pasar->lokasi($c));
+
+        // Lokasi ditolak (lintang tanpa bujur): usaha juga tidak jadi ditambahkan.
+        try {
+            $this->pasar->tambahUsaha(self::W, ['nama' => 'Toko D', 'merchant' => '1'], ['lintang' => '3.5'], 1);
+            self::fail('titik tidak lengkap ditolak');
+        } catch (GagalPasar) {
+        }
+        self::assertSame(['Pabrik C', 'Toko A', 'Toko B'], array_map(static fn (array $b): string => $b['usaha']->nama, $this->pasar->daftarUsaha(self::W)));
+    }
+
     public function testProdukPembuatOtomatisDanSaranMenurutMerchant(): void
     {
         $toko  = $this->pasar->simpanUsaha(self::W, null, ['nama' => 'Toko Makmur', 'merchant' => true], 1);
