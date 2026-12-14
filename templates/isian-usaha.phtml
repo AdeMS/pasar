@@ -5,6 +5,8 @@
  *
  * @var AdeMS\Pasar\Usaha|null $usaha
  * @var string $bawaan 'merchant', 'pembuat', atau 'semua' (sifat yang tercentang untuk usaha baru)
+ * @var bool $gambarSiap tampilkan isian Gambar (kolom gambar sudah dipasang dan server bisa mengolah gambar)
+ * @var string|null $urlGambar gambar usaha sekarang
  */
 use AdeMS\Pasar\KelolaPasar;
 
@@ -13,6 +15,9 @@ $id      = $u === null ? 'baru' : 'ubah';
 $merchant = $u?->merchant ?? ($this->bawaan !== 'pembuat');
 $pembuat  = $u?->pembuat ?? ($this->bawaan === 'pembuat');
 ?>
+<?php if ($this->gambarSiap ?? false) : ?>
+<?= $this->partial('pasar::isian-gambar', ['url' => $this->urlGambar ?? null, 'ikon' => $u !== null && ! $u->merchant ? 'buildings' : 'shop', 'id' => 'usaha-' . $id]) ?>
+<?php endif ?>
                 <div class="mb-3">
                     <label class="form-label" for="pasarNama-<?= $id ?>">Nama</label>
                     <input class="form-control" id="pasarNama-<?= $id ?>" name="nama" required maxlength="<?= KelolaPasar::PANJANG_NAMA ?>" value="<?= $this->escapeHtmlAttr($u?->nama ?? '') ?>" placeholder="mis. Toko Makmur, Indofood">
