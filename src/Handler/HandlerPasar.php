@@ -11,6 +11,8 @@ use AdeMS\Dapur\User\Sesi;
 use AdeMS\Dapur\User\TokenCsrf;
 use AdeMS\Dapur\User\User;
 use AdeMS\Pasar\GagalPasar;
+use AdeMS\Pasar\GambarPasar;
+use AdeMS\Pasar\HargaPembelian;
 use AdeMS\Pasar\KelolaPasar;
 use DateTimeZone;
 use Laminas\Diactoros\Response\EmptyResponse;
@@ -41,6 +43,10 @@ abstract class HandlerPasar implements RequestHandlerInterface
         /** Alamat halaman Pasar: merchant, produk, saran, riwayat, dan saran kota (null bila tidak diatur). */
         protected readonly array $alamat,
         protected readonly DateTimeZone $zona,
+        /** Harga pembelian user yang sedang login dari modul lain (mis. Uang AdeMS), atau null. */
+        protected readonly ?HargaPembelian $pembelian = null,
+        /** Penyimpan gambar merchant dan produk, atau null (server tanpa GD/WebP). */
+        protected readonly ?GambarPasar $gambar = null,
     ) {
     }
 
@@ -95,6 +101,45 @@ abstract class HandlerPasar implements RequestHandlerInterface
     protected function kembaliGalat(ServerRequestInterface $request): string
     {
         return $request->getUri()->getPath();
+    }
+
+    /**
+     * Unggah atau hapus gambar merchant/produk (aksi 'gambar' dengan file 'gambar', atau 'hapus_gambar').
+     *
+     * @throws GagalPasar
+     */
+    protected function kirimGambar(ServerRequestInterface $request, User $user, \AdeMS\Pasar\Usaha|\AdeMS\Pasar\Produk $x, string $aksi): string
+    {
+        $this->wajibBoleh($request, $user, $x->dibuatOleh);
+        if ($this->gambar === null) {
+            throw new GagalPasar('Server ini belum bisa mengolah gambar (ekstensi PHP GD dengan WebP belum aktif).');
+        }
+        $ip = self::ip($request);
+        if ($aksi === 'hapus_gambar') {
+            $this->gambar->hapus($this->pasar->aturGambar($x, null, $user->id, $ip));
+
+            return 'Gambar dihapus.';
+        }
+        $file = $request->getUploadedFiles()['gambar'] ?? null;
+        if (! $file instanceof \Psr\Http\Message\UploadedFileInterface || $file->getError() !== UPLOAD_ERR_OK) {
+            throw new GagalPasar($file instanceof \Psr\Http\Message\UploadedFileInterface && in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+                ? 'Gambar terlalu besar.' : 'Pilih gambar dulu.');
+        }
+        $sementara = tempnam(sys_get_temp_dir(), 'pasar');
+        try {
+            $file->moveTo($sementara);
+            $kode = $this->gambar->simpan($sementara);
+        } finally {
+            @unlink($sementara);
+        }
+        try {
+            $this->gambar->hapus($this->pasar->aturGambar($x, $kode, $user->id, $ip));
+        } catch (GagalPasar $e) {
+            $this->gambar->hapus($kode);
+            throw $e;
+        }
+
+        return 'Gambar disimpan.';
     }
 
     /** Admin website ini (admin web atau admin super). */
