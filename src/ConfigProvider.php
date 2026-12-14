@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AdeMS\Pasar;
 
+use AdeMS\Pasar\Handler\GambarHandler;
 use AdeMS\Pasar\Handler\MerchantDetailHandler;
 use AdeMS\Pasar\Handler\MerchantHandler;
 use AdeMS\Pasar\Handler\ProdukDetailHandler;
@@ -40,6 +41,7 @@ final class ConfigProvider
                     ['rute' => 'pasar.produk', 'jalur' => PabrikLayanan::JALUR_PRODUK, 'handler' => ProdukHandler::class, 'metode' => ['GET', 'POST'], 'menu' => $menu('Produk', 'box-seam', 61)],
                     ['rute' => 'pasar.riwayat', 'jalur' => PabrikLayanan::JALUR_RIWAYAT, 'handler' => RiwayatHandler::class, 'menu' => $menu('Riwayat Pasar', 'clock-history', 62)],
                     ['rute' => 'pasar.saran', 'jalur' => PabrikLayanan::JALUR_SARAN, 'handler' => SaranHandler::class],
+                    ['rute' => 'pasar.gambar', 'jalur' => PabrikLayanan::JALUR_GAMBAR . '/{kode:[a-f0-9]{32}}', 'handler' => GambarHandler::class],
                 ],
             ],
             'dapur'        => ['skema' => [PasarSkema::class]],
