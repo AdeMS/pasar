@@ -37,6 +37,7 @@ final class MerchantDetailHandler extends HandlerPasar
         return $this->penyaji->halaman('pasar::merchant-detail', $request, $pesan + $this->data() + [
             'usaha'    => $u,
             'boleh'    => $this->boleh($request, $user, $u->dibuatOleh),
+            'gambarSiap' => $this->gambar !== null && $this->pasar->gambarTersedia(),
             'admin'    => $this->adminWebsite($request),
             'lokasi'   => $lokasi,
             'dijual'   => $u->merchant ? $this->pasar->daftarProduk($this->lingkup, '', $u) : [],
@@ -55,6 +56,10 @@ final class MerchantDetailHandler extends HandlerPasar
         $ip     = self::ip($request);
 
         switch ($isi['aksi'] ?? null) {
+            case 'gambar':
+            case 'hapus_gambar':
+                return $this->alihkan($sesi, $alamat, $this->kirimGambar($request, $user, $u, (string) $isi['aksi']));
+
             case 'ubah':
                 $this->wajibBoleh($request, $user, $u->dibuatOleh);
                 $u = $this->pasar->simpanUsaha($this->lingkup, $u, [
@@ -71,6 +76,7 @@ final class MerchantDetailHandler extends HandlerPasar
             case 'hapus':
                 $this->wajibBoleh($request, $user, $u->dibuatOleh);
                 $this->pasar->hapusUsaha($u, $user->id, $ip);
+                $this->gambar?->hapus($u->gambar);
 
                 return $this->alihkan($sesi, $this->alamat['merchant'], "{$u->nama} dihapus.");
 
