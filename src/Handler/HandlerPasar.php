@@ -142,6 +142,30 @@ abstract class HandlerPasar implements RequestHandlerInterface
         return 'Gambar disimpan.';
     }
 
+    /**
+     * Isian Gambar di form Tambah/Ubah usaha dan produk: file 'gambar' (diganti) atau 'hapus_gambar' = 1 (dihapus).
+     * Data utamanya sudah tersimpan; bila gambar gagal, pesan galatnya dikembalikan (bukan dilempar) agar ditampilkan
+     * bersama pesan berhasil.
+     *
+     * @param array<mixed> $isi
+     */
+    protected function gambarDariForm(ServerRequestInterface $request, User $user, \AdeMS\Pasar\Usaha|\AdeMS\Pasar\Produk $x, array $isi): ?string
+    {
+        $file = $request->getUploadedFiles()['gambar'] ?? null;
+        $ada  = $file instanceof \Psr\Http\Message\UploadedFileInterface && $file->getError() !== UPLOAD_ERR_NO_FILE;
+        try {
+            if ($ada) {
+                $this->kirimGambar($request, $user, $x, 'gambar');
+            } elseif (self::teks($isi, 'hapus_gambar') === '1' && $x->gambar !== null) {
+                $this->kirimGambar($request, $user, $x, 'hapus_gambar');
+            }
+        } catch (GagalPasar $e) {
+            return 'Data tersimpan, tetapi gambarnya tidak: ' . $e->getMessage();
+        }
+
+        return null;
+    }
+
     /** Admin website ini (admin web atau admin super). */
     protected function adminWebsite(ServerRequestInterface $request): bool
     {
@@ -164,7 +188,7 @@ abstract class HandlerPasar implements RequestHandlerInterface
     /** Data bersama untuk template. */
     protected function data(): array
     {
-        return ['alamat' => $this->alamat, 'zona' => $this->zona];
+        return ['alamat' => $this->alamat, 'zona' => $this->zona, 'gambarSiap' => $this->gambar !== null && $this->pasar->gambarTersedia()];
     }
 
     protected function alihkan(Sesi $sesi, string $alamat, ?string $pesan, ?string $galat = null): ResponseInterface
