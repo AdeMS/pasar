@@ -10,6 +10,7 @@ use AdeMS\Pasar\GagalPasar;
 use AdeMS\Pasar\KelolaPasar;
 use AdeMS\Pasar\Usaha;
 use Laminas\Diactoros\Response\EmptyResponse;
+use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -18,10 +19,13 @@ use Psr\Http\Message\ServerRequestInterface;
  *
  * Aksi (POST): ubah, hapus (usaha; pembuat entri atau admin website), lokasi (tambah/ubah cabang; ubah dan hapus
  * cabang: pembuat cabang atau admin), lokasi_hapus, tersedia (catat produk dijual di sini; siapa saja),
- * tersedia_lepas (admin website).
+ * tersedia_lepas (admin website). Aksi lokasi dengan json=1 dijawab {kode, nama} atau {galat}.
  */
 final class MerchantDetailHandler extends HandlerPasar
 {
+    /** Penanda untuk modul lain (mis. Uang AdeMS): cabang bisa ditambah dari form modul itu lewat JSON. */
+    public const CABANG_JSON = true;
+
     protected function tampil(ServerRequestInterface $request, User $user, array $pesan): ResponseInterface
     {
         $u = $this->usaha($request);
@@ -86,7 +90,7 @@ final class MerchantDetailHandler extends HandlerPasar
                     $lama = $this->pasar->lokasiKode($u, $kode) ?? throw new GagalPasar('Cabang tidak ditemukan.');
                     $this->wajibBoleh($request, $user, $lama['dibuat_oleh']);
                 }
-                $this->pasar->simpanLokasi($u, $kode === '' ? null : $kode, [
+                $hasil = $this->pasar->simpanLokasi($u, $kode === '' ? null : $kode, [
                     'nama'    => self::teks($isi, 'nama'),
                     'alamat'  => self::teks($isi, 'alamat'),
                     'kota'    => self::teks($isi, 'kota'),
@@ -94,6 +98,10 @@ final class MerchantDetailHandler extends HandlerPasar
                     'lintang' => self::teks($isi, 'lintang'),
                     'bujur'   => self::teks($isi, 'bujur'),
                 ], $user->id, $ip);
+
+                if (self::json($isi)) {
+                    return new JsonResponse(['kode' => $hasil, 'nama' => KelolaPasar::judulLokasi($this->pasar->lokasiKode($u, $hasil) ?? [])]);
+                }
 
                 return $this->alihkan($sesi, $alamat, $kode === '' ? 'Cabang ditambahkan.' : 'Cabang disimpan.');
 
