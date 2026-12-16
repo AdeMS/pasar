@@ -83,6 +83,11 @@ Pasar, dan kelak Kedai, Barbershop, dan Saham AdeMS memakai data usaha yang sama
 Menu **Merchant**, **Produk**, dan **Riwayat Pasar** muncul di kelompok "Pasar" pada menu samping dashboard website
 itu.
 
+### Memperbarui dari 1.3.0 ke 1.3.1
+
+Cabang merchant bisa ditambahkan dari form modul lain: `POST /merchant/<kode>` dengan `aksi=lokasi` dan `json=1` dijawab
+`{kode, nama}`. Dipakai form transaksi Uang AdeMS 1.12.2. Tidak ada perubahan tabel.
+
 ### Memperbarui dari 1.2 ke 1.3
 
 Jalankan `composer update adems/pasar adems/dunia` (Pasar kini membutuhkan adems/dunia 1.2), tanpa `php dapur pasang`.
