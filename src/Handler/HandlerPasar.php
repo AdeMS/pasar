@@ -188,7 +188,7 @@ abstract class HandlerPasar implements RequestHandlerInterface
     /** Data bersama untuk template. */
     protected function data(): array
     {
-        return ['alamat' => $this->alamat, 'zona' => $this->zona, 'gambarSiap' => $this->gambar !== null && $this->pasar->gambarTersedia()];
+        return ['alamat' => $this->alamat, 'zona' => $this->zona, 'gambarSiap' => $this->gambar !== null && $this->pasar->gambarTersedia(), 'seriSiap' => $this->pasar->seriTersedia()];
     }
 
     protected function alihkan(Sesi $sesi, string $alamat, ?string $pesan, ?string $galat = null): ResponseInterface
