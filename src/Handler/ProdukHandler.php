@@ -115,6 +115,10 @@ final class ProdukHandler extends HandlerPasar
         foreach (['nama', 'pembuat', 'merek', 'satuan', 'ukuran', 'keterangan'] as $k) {
             $hasil[$k] = self::teks($isi, $k);
         }
+        // Seri hanya ikut bila form mengirimnya (form lama dan modul lain tidak mengosongkannya).
+        if (array_key_exists('seri', $isi)) {
+            $hasil['seri'] = self::teks($isi, 'seri');
+        }
 
         return $hasil;
     }
