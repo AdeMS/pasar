@@ -33,7 +33,7 @@ $asal = fn (array $h, bool $tanggal = true): string => $this->escapeHtml(implode
     $tanggal ? $this->tanggal($h['tanggal']) : '',
     $h['merchant'] ?? '',
 ])));
-$this->headTitle($p->nama);
+$this->headTitle($p->judul());
 $csrf = '<input type="hidden" name="' . $this->escapeHtmlAttr($this->fieldCsrf) . '" value="' . $this->escapeHtmlAttr($this->tokenCsrf) . '">';
 $aksi = $this->escapeHtmlAttr($this->alamat['produk'] . '/' . $p->kode);
 $ke   = fn (string $kode): string => $this->escapeHtmlAttr($this->alamat['merchant'] . '/' . $kode);
@@ -52,7 +52,7 @@ $keterangan = implode(' · ', array_filter([$p->merek ?? '', $p->teksUkuran()]))
 <?= Tampilan::css($this, 'css/pasar.css') ?>
 <div class="container py-4">
     <nav class="small mb-2"><a href="<?= $this->escapeHtmlAttr($this->alamat['produk']) ?>" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Produk</a></nav>
-<?= $this->partial('pasar::judul', ['judul' => $p->nama, 'ikon' => 'box-seam', 'keterangan' => $keterangan, 'kanan' => $menu,
+<?= $this->partial('pasar::judul', ['judul' => $p->judul(), 'ikon' => 'box-seam', 'keterangan' => $keterangan, 'kanan' => $menu,
     'gambar' => $this->partial('pasar::gambar-pilih', ['url' => $p->gambar === null ? null : $this->alamat['gambar'] . '/' . $p->gambar, 'ikon' => 'box-seam',
         'nama' => $p->nama, 'aksi' => $this->alamat['produk'] . '/' . $p->kode, 'csrf' => $csrf, 'boleh' => $this->boleh, 'siap' => $this->gambarSiap])]) ?>
 
@@ -232,7 +232,7 @@ $keterangan = implode(' · ', array_filter([$p->merek ?? '', $p->teksUkuran()]))
             <input type="hidden" name="aksi" value="ubah">
             <div class="modal-header"><h2 class="modal-title h5" id="pasarProdukUbahJudul">Ubah Produk</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
             <div class="modal-body">
-<?= $this->partial('pasar::isian-produk', ['produk' => $p, 'saran' => $this->alamat['saran'], 'gambarSiap' => $this->boleh && $this->gambarSiap, 'urlGambar' => $p->gambar === null ? null : $this->alamat['gambar'] . '/' . $p->gambar]) ?>
+<?= $this->partial('pasar::isian-produk', ['produk' => $p, 'seriSiap' => $this->seriSiap ?? false, 'saran' => $this->alamat['saran'], 'gambarSiap' => $this->boleh && $this->gambarSiap, 'urlGambar' => $p->gambar === null ? null : $this->alamat['gambar'] . '/' . $p->gambar]) ?>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-success fw-semibold">Simpan</button></div>
         </form>
