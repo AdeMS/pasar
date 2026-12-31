@@ -20,7 +20,8 @@ Pasar, dan kelak Kedai, Barbershop, dan Saham AdeMS memakai data usaha yang sama
   yang ditandai (atau Lokasi saya). Isian yang diketik sendiri tidak ditimpa. Datanya dari OpenStreetMap lewat
   [adems/dunia](https://github.com/AdeMS/dunia); toko kecil sering belum ada, tetapi jalan dan tempat terkenal
   biasanya ketemu.
-- **Produk** dengan pembuat, merek, **satuan** (buah, pak, lusin, kg, gram, liter, ml, meter, cm, kWh), dan **ukuran
+- **Produk** dengan **seri atau tipe** (boleh kosong; produk "ZXA10" seri "C300" tampil sebagai "ZXA10 C300"),
+  pembuat, merek, **satuan** (buah, unit, pak, lusin, kg, gram, liter, ml, meter, cm, kWh), dan **ukuran
   kemasan**. Harga juga dihitung per satuan dasar, sehingga "minyak 2 liter Rp38.000" bisa dibandingkan dengan
   "minyak 1 liter Rp20.000" (Rp19.000 dan Rp20.000 per liter). Pembuat yang belum ada dibuat sendiri saat produk
   disimpan.
@@ -83,6 +84,13 @@ Pasar, dan kelak Kedai, Barbershop, dan Saham AdeMS memakai data usaha yang sama
 Menu **Merchant**, **Produk**, dan **Riwayat Pasar** muncul di kelompok "Pasar" pada menu samping dashboard website
 itu.
 
+### Memperbarui dari 1.3 ke 1.4
+
+**Wajib** `php dapur pasang --website=<domain>`: kolom `seri` di `pasar_produk` (1 perubahan). Sebelum itu Pasar berjalan
+seperti 1.3 tanpa isian Seri. Seri ikut dicari dan ditulis sesudah nama produk di daftar, saran, dan halaman produk.
+Untuk modul lain: `Produk::$seri`, `Produk::judul()`, dan isian `seri` di `KelolaPasar::simpanProduk()`; isian yang tidak
+dikirim saat mengubah tidak mengosongkan seri.
+
 ### Memperbarui dari 1.3.0 ke 1.3.1
 
 Cabang merchant bisa ditambahkan dari form modul lain: `POST /merchant/<kode>` dengan `aksi=lokasi` dan `json=1` dijawab
@@ -122,7 +130,7 @@ Pasar tidak punya route sendiri. Halamannya didaftarkan ke dashboard lewat `'das
 |---|---|
 | `/merchant` | daftar usaha (Merchant, Pembuat, Semua), cari, tambah |
 | `/merchant/<kode>` | satu usaha: cabang dan peta, produk yang dijual, produk buatannya, riwayat |
-| `/produk` | daftar produk, cari (nama, merek, pembuat), `?merchant=<kode>`, tambah |
+| `/produk` | daftar produk, cari (nama, seri, merek, pembuat), `?merchant=<kode>`, tambah |
 | `/produk/<kode>` | satu produk: ringkasan harga, catat harga, catatan harga, merchant yang menjual, riwayat |
 | `/pasar/riwayat` | semua perubahan Pasar di website ini |
 | `/pasar/saran` | saran isian (JSON) untuk form modul lain |
@@ -154,7 +162,7 @@ Modul yang tahu pembelian user (Uang AdeMS) bisa mendaftarkan layanan bernama `A
 |---|---|
 | `pasar_usaha` | usaha: nama, merchant, pembuat, daring, situs, keterangan, gambar, `organisasi_id` (boleh kosong) |
 | `pasar_lokasi` | cabang merchant: nama, alamat, kota, `kota_id`, lintang, bujur |
-| `pasar_produk` | produk: nama, `pembuat_id`, merek, satuan, ukuran, keterangan, gambar |
+| `pasar_produk` | produk: nama, seri, `pembuat_id`, merek, satuan, ukuran, keterangan, gambar |
 | `pasar_tersedia` | produk yang dijual merchant (pasangan usaha dan produk) |
 | `pasar_harga` | catatan harga manual: produk, merchant, cabang, harga (sen), mata uang, tanggal, catatan |
 | `pasar_riwayat` | perubahan: sasaran, peristiwa, keterangan, pelaku, waktu |
