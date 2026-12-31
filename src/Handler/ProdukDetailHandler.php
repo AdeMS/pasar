@@ -47,6 +47,7 @@ final class ProdukDetailHandler extends HandlerPasar
             'produk'    => $p,
             'boleh'     => $this->boleh($request, $user, $p->dibuatOleh),
             'gambarSiap' => $this->gambar !== null && $this->pasar->gambarTersedia(),
+            'seriSiap'   => $this->pasar->seriTersedia(),
             'admin'     => $this->adminWebsite($request),
             'ringkasan' => $this->pasar->ringkasanHarga($p, $this->hariIni(), $pembelian),
             'pembelian' => $pembelian,
