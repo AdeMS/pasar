@@ -93,6 +93,7 @@ final class PasarSkema implements SkemaModul
                 nama VARCHAR(150) NOT NULL,
                 pembuat_id {$ref} NULL,
                 merek VARCHAR(100) NULL,
+                seri VARCHAR(100) NULL,
                 satuan VARCHAR(10) NOT NULL DEFAULT 'pcs',
                 ukuran DECIMAL(14,4) NULL,
                 keterangan VARCHAR(500) NULL,
@@ -153,7 +154,8 @@ final class PasarSkema implements SkemaModul
         // Gambar merchant dan produk (Pasar 1.2): kode file di folder gambar (GambarPasar).
         return [
             $t->usaha  => ['gambar' => 'VARCHAR(40) NULL'],
-            $t->produk => ['gambar' => 'VARCHAR(40) NULL'],
+            // Seri atau tipe produk (Pasar 1.4), mis. produk "ZXA10" seri "C300".
+            $t->produk => ['gambar' => 'VARCHAR(40) NULL', 'seri' => 'VARCHAR(100) NULL'],
         ];
     }
 
