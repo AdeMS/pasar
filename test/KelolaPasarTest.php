@@ -128,6 +128,23 @@ final class KelolaPasarTest extends TestCase
         self::assertCount(2, $this->pasar->daftarProduk(self::W, 'salim'), 'cari lewat pembuat');
     }
 
+    public function testSeriProduk(): void
+    {
+        self::assertTrue($this->pasar->seriTersedia());
+        $p = $this->pasar->simpanProduk(self::W, null, ['nama' => 'ZXA10', 'seri' => ' C300 ', 'pembuat' => 'Pabrik Contoh'], 1);
+        self::assertSame('C300', $p->seri);
+        self::assertSame('ZXA10 C300', $p->judul());
+        self::assertSame('ZXA10 C300', $p->namaLengkap());
+        // Isian yang tidak mengirim seri (form lama, modul lain) tidak mengosongkannya.
+        $p = $this->pasar->simpanProduk(self::W, $p, ['nama' => 'ZXA10', 'pembuat' => 'Pabrik Contoh'], 1);
+        self::assertSame('C300', $p->seri);
+        $p = $this->pasar->simpanProduk(self::W, $p, ['nama' => 'ZXA10', 'seri' => '', 'pembuat' => 'Pabrik Contoh'], 1);
+        self::assertNull($p->seri);
+        self::assertSame('ZXA10', $p->judul());
+        $this->pasar->simpanProduk(self::W, null, ['nama' => 'ZXA10', 'seri' => 'C320'], 1);
+        self::assertCount(1, $this->pasar->daftarProduk(self::W, 'c320')['daftar'] ?? $this->pasar->daftarProduk(self::W, 'c320'));
+    }
+
     public function testSaranMerekDanPembuat(): void
     {
         $this->pasar->simpanProduk(self::W, null, ['nama' => 'Minyak Goreng', 'pembuat' => 'Wilmar', 'merek' => 'Sania'], 1);
@@ -212,6 +229,10 @@ final class KelolaPasarTest extends TestCase
         self::assertSame(100_000, Satuan::hargaDasar(1_200_000, 'lusin', null), 'per buah');
         self::assertSame('0,5 kg', Satuan::teksUkuran('kg', 0.5));
         self::assertSame('', Satuan::teksUkuran('pcs', null));
+        self::assertTrue(Satuan::sah('unit'));
+        self::assertSame('', Satuan::teksUkuran('unit', null));
+        self::assertSame('2 unit', Satuan::teksUkuran('unit', 2.0));
+        self::assertSame('unit', Satuan::labelDasar('unit'));
         self::assertSame('1000', K::angkaIndonesia('1.000'));
         self::assertSame('0.5', K::angkaIndonesia('0,5'));
         self::assertSame('0.5', K::angkaIndonesia('0.5'));
