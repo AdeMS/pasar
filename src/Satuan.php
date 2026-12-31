@@ -16,6 +16,7 @@ final class Satuan
     /** kode => [label, satuan dasar, faktor ke satuan dasar] */
     public const DAFTAR = [
         'pcs'   => ['buah', 'pcs', 1.0],
+        'unit'  => ['unit', 'unit', 1.0],
         'pak'   => ['pak', 'pak', 1.0],
         'lusin' => ['lusin', 'pcs', 12.0],
         'kg'    => ['kg', 'kg', 1.0],
@@ -61,7 +62,8 @@ final class Satuan
     public static function teksUkuran(string $kode, ?float $ukuran): string
     {
         if ($ukuran === null || $ukuran <= 0) {
-            return $kode === self::BAWAAN ? '' : 'per ' . self::label($kode);
+            // Buah dan unit adalah hitungan biasa, jadi tidak perlu disebut di samping nama produk.
+            return in_array($kode, [self::BAWAAN, 'unit'], true) ? '' : 'per ' . self::label($kode);
         }
         $angka = rtrim(rtrim(number_format($ukuran, 4, ',', '.'), '0'), ',');
 
