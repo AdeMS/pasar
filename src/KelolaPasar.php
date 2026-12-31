@@ -51,6 +51,7 @@ final class KelolaPasar
     private const HURUF_KODE = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
     private ?bool $tersedia = null;
+    private ?bool $seriAda = null;
 
     public function __construct(
         private readonly AdapterInterface $db,
@@ -334,6 +335,21 @@ final class KelolaPasar
     }
 
     /** Kolom gambar merchant dan produk sudah dipasang (Pasar 1.2, lewat php dapur pasang). */
+    /** Kolom seri produk (Pasar 1.4) sudah dipasang. */
+    public function seriTersedia(): bool
+    {
+        if ($this->seriAda === null) {
+            try {
+                $this->baris('SELECT seri FROM ' . $this->q($this->t->produk) . ' WHERE 1 = 0');
+                $this->seriAda = true;
+            } catch (Throwable) {
+                $this->seriAda = false;
+            }
+        }
+
+        return $this->seriAda;
+    }
+
     public function gambarTersedia(): bool
     {
         if ($this->gambarAda === null) {
@@ -492,6 +508,8 @@ final class KelolaPasar
     {
         $nama       = self::teks($isi['nama'] ?? '', self::PANJANG_NAMA, 'Nama produk', true);
         $merek      = self::teks($isi['merek'] ?? '', self::PANJANG_MEREK, 'Merek');
+        // Seri hanya disimpan bila kolomnya sudah dipasang; isian yang tidak dikirim saat mengubah tetap seperti semula.
+        $seri       = $this->seriTersedia() ? (array_key_exists('seri', $isi) ? self::teks($isi['seri'] ?? '', self::PANJANG_MEREK, 'Seri') : ($lama?->seri ?? '')) : null;
         $keterangan = self::teksBaris($isi['keterangan'] ?? '', self::PANJANG_KETERANGAN, 'Keterangan');
         $satuan     = is_string($isi['satuan'] ?? null) && $isi['satuan'] !== '' ? $isi['satuan'] : Satuan::BAWAAN;
         if (! Satuan::sah($satuan)) {
@@ -499,7 +517,7 @@ final class KelolaPasar
         }
         $ukuran = self::ukuran($isi['ukuran'] ?? null);
 
-        return $this->transaksiDb(function () use ($lingkup, $lama, $isi, $nama, $merek, $keterangan, $satuan, $ukuran, $pelakuId, $ip): Produk {
+        return $this->transaksiDb(function () use ($lingkup, $lama, $isi, $nama, $merek, $seri, $keterangan, $satuan, $ukuran, $pelakuId, $ip): Produk {
             $pembuat = $this->pembuat($lingkup, is_string($isi['pembuat'] ?? null) ? $isi['pembuat'] : '', $pelakuId, $ip);
             $nilai   = [$nama, $pembuat?->id, $merek ?: null, $satuan, $ukuran, $keterangan ?: null];
             if ($lama === null) {
@@ -508,6 +526,9 @@ final class KelolaPasar
                     'INSERT INTO ' . $this->q($this->t->produk) . ' (kode, lingkup, nama, pembuat_id, merek, satuan, ukuran, keterangan, dibuat_oleh, dibuat_pada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$kode, $lingkup, ...$nilai, $pelakuId, self::sekarang()],
                 );
+                if ($seri !== null && $seri !== '') {
+                    $this->jalankan('UPDATE ' . $this->q($this->t->produk) . ' SET seri = ? WHERE kode = ?', [$seri, $kode]);
+                }
                 $this->catat($lingkup, self::PRODUK, $kode, $nama, self::TAMBAH, '', $pelakuId, $ip);
 
                 return $this->produk($lingkup, $kode) ?? throw new GagalPasar('Produk gagal disimpan.');
@@ -517,6 +538,9 @@ final class KelolaPasar
                 'UPDATE ' . $this->q($this->t->produk) . ' SET nama = ?, pembuat_id = ?, merek = ?, satuan = ?, ukuran = ?, keterangan = ?, diubah_pada = ? WHERE id = ?',
                 [...$nilai, self::sekarang(), $lama->id],
             );
+            if ($seri !== null) {
+                $this->jalankan('UPDATE ' . $this->q($this->t->produk) . ' SET seri = ? WHERE id = ?', [$seri === '' ? null : $seri, $lama->id]);
+            }
             $this->catat($lingkup, self::PRODUK, $lama->kode, $nama, self::UBAH, $lama->nama !== $nama ? "dulu {$lama->nama}" : '', $pelakuId, $ip);
 
             return $this->produkId($lama->id) ?? throw new GagalPasar('Produk gagal disimpan.');
@@ -848,8 +872,9 @@ final class KelolaPasar
         $nilai  = [$lingkup];
         if (trim($cari) !== '') {
             $pola    = self::pola($cari);
-            $saring .= " AND (LOWER(p.nama) LIKE ? ESCAPE '!' OR LOWER(COALESCE(p.merek, '')) LIKE ? ESCAPE '!' OR LOWER(COALESCE(b.nama, '')) LIKE ? ESCAPE '!')";
-            array_push($nilai, $pola, $pola, $pola);
+            $saring .= " AND (LOWER(p.nama) LIKE ? ESCAPE '!' OR LOWER(COALESCE(p.merek, '')) LIKE ? ESCAPE '!' OR LOWER(COALESCE(b.nama, '')) LIKE ? ESCAPE '!'"
+                . ($this->seriTersedia() ? " OR LOWER(COALESCE(p.seri, '')) LIKE ? ESCAPE '!')" : ')');
+            array_push($nilai, $pola, $pola, $pola, ...($this->seriTersedia() ? [$pola] : []));
         }
 
         return [$saring, $nilai];
